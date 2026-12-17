@@ -138,7 +138,7 @@ const STATIC_CARDS = [
     icon: AlertCircle,
     cardClass: 'kpi-card-purple',
     title: 'Active Alerts',
-    metric: '$184.2K',
+    metric: '14',
     trend: '↓ 12%',
     trendColor: '#8067FF',
     footer: 'unread alerts',

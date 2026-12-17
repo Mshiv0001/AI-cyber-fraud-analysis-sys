@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { Play, Pause, RotateCcw, Zap, Activity, AlertTriangle, TrendingUp, Info } from 'lucide-react';
+import { Play, Pause, RotateCcw, Zap, Activity, AlertTriangle, TrendingUp, Info, Loader2 } from 'lucide-react';
 
 const SPEEDS = [
   { label: 'Slow', value: 5, desc: '5/min' },
@@ -20,6 +20,7 @@ export default function SimulationControlPanel({
   fraudEvents = 0,
   rate = 20,
   scenario = 'normal',
+  loading = false,
   onStart,
   onPause,
   onReset,
@@ -41,7 +42,6 @@ export default function SimulationControlPanel({
 
   const statusColor = isRunning ? '#18A96B' : isPaused ? '#F5A623' : '#7C8DA8';
   const statusLabel = isRunning ? 'RUNNING' : isPaused ? 'PAUSED' : 'STOPPED';
-  const currentScenario = SCENARIOS.find(s => s.value === scenario) || SCENARIOS[0];
 
   return (
     <div
@@ -122,11 +122,18 @@ export default function SimulationControlPanel({
           <button
             id="sim-start-btn"
             onClick={onStart}
-            className="flex items-center gap-2 px-4 h-[38px] rounded-xl text-[13px] font-semibold text-white transition-all cursor-pointer hover:opacity-90 active:scale-95"
+            disabled={loading}
+            className={`flex items-center gap-2 px-4 h-[38px] rounded-xl text-[13px] font-semibold text-white transition-all ${
+              loading ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer hover:opacity-90 active:scale-95'
+            }`}
             style={{ background: 'linear-gradient(135deg, #18A96B, #1069A8)', boxShadow: '0 4px 14px rgba(24,169,107,0.35)' }}
           >
-            <Play className="w-3.5 h-3.5" strokeWidth={2.5} />
-            {isPaused ? 'Resume' : 'Start Simulation'}
+            {loading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Play className="w-3.5 h-3.5" strokeWidth={2.5} />
+            )}
+            {loading ? 'Starting...' : isPaused ? 'Resume' : 'Start Simulation'}
           </button>
         ) : (
           <button

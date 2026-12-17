@@ -21,6 +21,16 @@ ENV/
 # Database & SQLite runtime
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
+
+# Test & agent runtime caches
+.pytest_cache/
+backend/.pytest_cache/
+.gemini/
+
+# Large raw ML datasets (>100MB GitHub limit)
+ml_model/data/
 
 # IDE & OS files
 .vscode/

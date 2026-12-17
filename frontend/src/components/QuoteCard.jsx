@@ -9,9 +9,9 @@ export default function QuoteCard() {
 
       {/* Centered Quote with Complete Quotation Marks */}
       <p className="quote-text relative z-10 text-[25px] sm:text-[27px] font-extrabold text-[#0F172A] leading-snug tracking-tight font-[family-name:var(--font-display)]">
-        <span className="quote-mark text-[#1769FF] font-serif text-[32px] sm:text-[34px] mr-1.5 align-baseline">“</span>
+        <span className="quote-mark text-[#1769FF] font-serif text-[32px] sm:text-[34px] mr-1.5 align-baseline">&ldquo;</span>
         Data finds what people miss.
-        <span className="quote-mark text-[#1769FF] font-serif text-[32px] sm:text-[34px] ml-1.5 align-baseline">”</span>
+        <span className="quote-mark text-[#1769FF] font-serif text-[32px] sm:text-[34px] ml-1.5 align-baseline">&rdquo;</span>
       </p>
     </div>
   );

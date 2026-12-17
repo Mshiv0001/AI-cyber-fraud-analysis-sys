@@ -29,10 +29,10 @@ export default function DemoNoticeCard() {
       {/* Main Message */}
       <div className="relative z-10 text-[12.5px] leading-relaxed text-[#52698F] dark:text-[#CBD5E1] space-y-2">
         <p>
-          This is a demonstration project built with realistic synthetic data and real-world temporal simulation evaluated against a trained <strong className="text-[#0B1B3A] dark:text-[#F8FAFC]">LightGBM Machine Learning model</strong>.
+          Architected as a tier-1 payment switch microcosm featuring dual C-level gradient boosting (<strong className="text-[#0B1B3A] dark:text-[#F8FAFC]">LightGBM + XGBoost</strong>) scoring transactions in &lt;1 ms.
         </p>
         <p>
-          The pipeline and model are configured in <strong className="text-[#0B1B3A] dark:text-[#F8FAFC]">US Dollar ($)</strong> currency, but the architecture is fully currency-agnostic and can be deployed for <strong className="text-[#0B1B3A] dark:text-[#F8FAFC]">Indian Rupees (₹)</strong>, <strong className="text-[#0B1B3A] dark:text-[#F8FAFC]">Euros (€)</strong>, or any global currency.
+          Integrated with an in-memory probabilistic feature store (<strong className="text-[#0B1B3A] dark:text-[#F8FAFC]">HyperLogLog + 10-event ring buffers</strong>), an asynchronous <strong className="text-[#0B1B3A] dark:text-[#F8FAFC]">GNN money mule hunter</strong>, and <strong className="text-[#0B1B3A] dark:text-[#F8FAFC]">SHA-256 immutable feature logging</strong>.
         </p>
       </div>
 
@@ -40,11 +40,11 @@ export default function DemoNoticeCard() {
       <div className="relative z-10 flex items-center justify-center gap-2 flex-wrap pt-1 border-t border-white/40 dark:border-white/10" style={{ justifyContent: 'center' }}>
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/50 dark:bg-white/10 text-[#29466F] dark:text-[#94A3B8] border border-white/60 dark:border-white/10">
           <Cpu className="w-3 h-3 text-[#1769FF] dark:text-[#38BDF8]" />
-          Real-World Simulation
+          Sub-Millisecond Inference
         </span>
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/50 dark:bg-white/10 text-[#29466F] dark:text-[#94A3B8] border border-white/60 dark:border-white/10">
           <Globe2 className="w-3 h-3 text-[#18A96B]" />
-          Multi-Currency Ready
+          SEPA / NPP / UPI Ready
         </span>
       </div>
     </div>

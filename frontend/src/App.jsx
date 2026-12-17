@@ -1,15 +1,16 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 
-import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import WelcomeHeader from './components/WelcomeHeader';
 import KPICards from './components/KPICards';
-import TransactionRiskAnalysis, { BATCH_DATA } from './components/TransactionRiskAnalysis';
-import QuoteCard from './components/QuoteCard';
+import { BATCH_DATA } from './components/TransactionRiskAnalysis';
+import SwitchTelemetryHUD from './components/SwitchTelemetryHUD';
 import QuickActions from './components/QuickActions';
-import SafetyBanner from './components/SafetyBanner';
-import DemoNoticeCard from './components/DemoNoticeCard';
+import ActiveThreatMatrix from './components/ActiveThreatMatrix';
+import HeroStatementBanner from './components/HeroStatementBanner';
+import UpiSignalOrchestrator from './components/UpiSignalOrchestrator';
+import LandingShowcase from './components/LandingShowcase';
 import FluidBackground from './components/FluidBackground';
 import NewCaseModal from './components/NewCaseModal';
 import NotificationsPanel from './components/NotificationsPanel';
@@ -17,13 +18,14 @@ import UploadModal from './components/UploadModal';
 import GuidedTour from './components/GuidedTour';
 import SimulationControlPanel from './components/SimulationControlPanel';
 import LiveFraudGraph from './components/LiveFraudGraph';
+import CaseCategoryDistribution from './components/CaseCategoryDistribution';
 import LiveCaseFeed from './components/LiveCaseFeed';
 
-import LoginPage from './pages/LoginPage';
 import TransactionsPage from './pages/TransactionsPage';
 import CasesPage, { INITIAL_CASES } from './pages/CasesPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AlertsPage from './pages/AlertsPage';
+import AboutPage from './pages/AboutPage';
 import SettingsPage from './pages/SettingsPage';
 
 import {
@@ -31,6 +33,7 @@ import {
   getTransactions,
   saveTransaction,
   updateTransactionStatus,
+  createCase,
 } from './services/api';
 
 import {
@@ -54,6 +57,7 @@ const NAV_PATHS = {
   cases: '/cases',
   analytics: '/analytics',
   alerts: '/alerts',
+  about: '/about',
   settings: '/settings',
 };
 const PATH_TO_NAV = Object.fromEntries(Object.entries(NAV_PATHS).map(([k, v]) => [v, k]));
@@ -68,9 +72,12 @@ function RequireAuth({ children }) {
 function DashboardShell({
   theme, onThemeChange,
   transactions, onCaseCreated, onStatusChange, onLogout, onToast,
+  isLoggedIn = false,
+  onLoginSuccess,
   // Simulation props
   simStatus, simRate, simScenario,
   simEventsGenerated, simCasesRegistered, simFraudEvents,
+  simLoading,
   onSimStart, onSimPause, onSimReset, onSimSpeedChange, onSimScenarioChange,
   // Live data
   liveStats, liveTimeline, liveCases, liveAlerts,
@@ -86,12 +93,38 @@ function DashboardShell({
 
   // Clear search when navigating to pages that don't use global search
   useEffect(() => {
-    if (location.pathname === '/settings' || location.pathname === '/analytics') {
+    if (location.pathname === '/settings' || location.pathname === '/analytics' || location.pathname === '/about') {
       setSearchQuery('');
     }
   }, [location.pathname]);
   const [selectedTx, setSelectedTx] = useState(null);
   const [tourOpen, setTourOpen] = useState(false);
+
+  // ── Simulation Mode State ──
+  const [simulationMode, setSimulationMode] = useState(() => {
+    return location.pathname !== '/' && location.pathname !== '/login' && location.pathname !== '/about';
+  });
+
+  useEffect(() => {
+    if (location.pathname === '/about') {
+      setSimulationMode(false);
+      return;
+    }
+    if (location.pathname !== '/' && location.pathname !== '/login') {
+      setSimulationMode(true);
+    }
+  }, [location.pathname]);
+
+  const handleToggleSimulation = (active, scenarioId) => {
+    setSimulationMode(active);
+    if (!active) {
+      navigate('/');
+      onSimPause?.();
+    } else {
+      const targetScenario = scenarioId || 'rat_session_takeover';
+      onSimStart?.(targetScenario);
+    }
+  };
   const [user, setUser] = useState(() => {
     try {
       const u = JSON.parse(sessionStorage.getItem('fg_user') || '{}');
@@ -108,6 +141,11 @@ function DashboardShell({
   const handleUserChange = (newUser) => {
     setUser(newUser);
     sessionStorage.setItem('fg_user', JSON.stringify(newUser));
+  };
+
+  const handleLoginSuccess = (newUser) => {
+    setUser(newUser);
+    onLoginSuccess?.(newUser);
   };
 
   const activeNav = PATH_TO_NAV[location.pathname] || 'home';
@@ -133,36 +171,22 @@ function DashboardShell({
     <div className="min-h-screen relative">
       <FluidBackground />
 
-      {mobileNavOpen && (
-        <div
-          className="fixed inset-0 z-20 bg-[#0B1B3A]/30 backdrop-blur-[2px] lg:hidden"
-          onClick={() => setMobileNavOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      <Sidebar
-        activeNav={activeNav}
-        onNavChange={handleNavChange}
-        theme={theme}
-        onThemeChange={onThemeChange}
-        onAction={() => setTourOpen(true)}
-        onStartTour={() => setTourOpen(true)}
-        onLogout={onLogout}
-        isMobileOpen={mobileNavOpen}
-        onMobileClose={() => setMobileNavOpen(false)}
-      />
-
-      <div className="app-main relative z-10 min-h-screen p-3 sm:p-4 flex flex-col gap-4">
+      <div className="app-main relative z-10 min-h-screen px-3 sm:px-6 lg:px-8 py-3 sm:py-5 flex flex-col gap-4 max-w-[1680px] mx-auto w-full">
         <TopBar
           user={user}
+          isLoggedIn={isLoggedIn}
+          onLoginSuccess={handleLoginSuccess}
+          simulationMode={simulationMode}
+          onToggleSimulation={handleToggleSimulation}
+          activePath={location.pathname}
+          onNavigate={(path) => navigate(path)}
           searchQuery={searchQuery}
           onSearch={(q) => setSearchQuery(q)}
           onNewCase={openCase}
           onNotify={() => setNotifOpen(true)}
-          onProfile={() => navigate('/settings')}
+          theme={theme}
+          onThemeChange={onThemeChange}
           onLogout={onLogout}
-          onToggleMobileNav={() => setMobileNavOpen(prev => !prev)}
           unreadAlertCount={unreadAlertCount}
           transactions={transactions && transactions.length > 0 ? transactions : BATCH_DATA}
           cases={liveCases.length > 0 ? [...liveCases, ...INITIAL_CASES] : INITIAL_CASES}
@@ -170,49 +194,107 @@ function DashboardShell({
           onSelectTx={(tx) => setSelectedTx(tx)}
           onSelectCase={() => navigate('/cases')}
           onSelectAlert={() => setNotifOpen(true)}
-          onNavigate={(path) => navigate(path)}
         />
 
         <main className="flex-1 min-w-0">
           <Routes>
-            {/* Home / Dashboard */}
+            {/* Home / Dashboard & /login */}
             <Route path="/" element={
-              <div className="dashboard-columns grid grid-cols-1 xl:grid-cols-12 gap-5">
-                {/* Left column (8/12) */}
-                <div className="min-w-0 xl:col-span-8 flex flex-col gap-4">
-                  <WelcomeHeader user={user} />
-                  <div className="dashboard-kpis mb-0">
-                    <KPICards liveStats={liveStats} />
-                  </div>
-                  {/* Live Fraud Graph */}
-                  <LiveFraudGraph data={liveTimeline} isDark={isDark} />
-                  {/* Live Case Feed moved into primary main column */}
-                  <LiveCaseFeed
-                    cases={liveCases}
-                    onViewAll={() => navigate('/cases')}
-                  />
-                </div>
+              <div className="flex flex-col gap-5">
+                {/* Landing page components are ONLY shown when NOT in demo/simulation mode */}
+                {!simulationMode && (
+                  <>
+                    <HeroStatementBanner
+                      isSimActive={simulationMode}
+                      onStartSim={() => handleToggleSimulation(!simulationMode)}
+                      onExploreCases={() => {
+                        handleToggleSimulation(true);
+                        navigate('/cases');
+                      }}
+                      onOpenNewCase={openCase}
+                    />
 
-                {/* Right column (4/12) */}
-                <div className="min-w-0 xl:col-span-4 flex flex-col gap-4">
-                  <QuoteCard />
-                  {/* Simulation Control Panel */}
-                  <SimulationControlPanel
-                    status={simStatus}
-                    eventsGenerated={simEventsGenerated}
-                    casesRegistered={simCasesRegistered}
-                    fraudEvents={simFraudEvents}
-                    rate={simRate}
-                    scenario={simScenario}
-                    onStart={onSimStart}
-                    onPause={onSimPause}
-                    onReset={onSimReset}
-                    onSpeedChange={onSimSpeedChange}
-                    onScenarioChange={onSimScenarioChange}
-                  />
-                  <QuickActions onAction={handleQuickAction} />
-                  <DemoNoticeCard />
-                </div>
+                    {/* Multi-Stream UPI Signal Convergence & Phone Radar Animation */}
+                    <UpiSignalOrchestrator />
+
+                    {/* High-impact presentation showcase */}
+                    <LandingShowcase
+                      onLaunchSimulation={(scenarioId) => handleToggleSimulation(true, scenarioId)}
+                    />
+                  </>
+                )}
+
+                {/* Dashboard elements are ONLY present in simulation/demo mode */}
+                {simulationMode && (
+                  <div className="simulation-enter-fresh dashboard-columns grid grid-cols-1 xl:grid-cols-12 gap-5">
+                    {/* Left column (8/12) */}
+                    <div className="min-w-0 xl:col-span-8 flex flex-col gap-4">
+                      <WelcomeHeader user={user} />
+                      <div className="dashboard-kpis mb-0">
+                        <KPICards liveStats={liveStats} />
+                      </div>
+                      {/* Live Visualizations: Simulation vs ML Detection Timeline & Case Category Distribution */}
+                      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                        <LiveFraudGraph data={liveTimeline} isDark={isDark} />
+                        <CaseCategoryDistribution
+                          cases={liveCases.length > 0 ? liveCases : INITIAL_CASES}
+                          isDark={isDark}
+                        />
+                      </div>
+                      {/* Live Case Feed moved into primary main column */}
+                      <LiveCaseFeed
+                        cases={liveCases.length > 0 ? liveCases : INITIAL_CASES}
+                        onViewAll={() => navigate('/cases')}
+                      />
+                    </div>
+
+                    {/* Right column (4/12) */}
+                    <div className="min-w-0 xl:col-span-4 flex flex-col gap-4">
+                      <SwitchTelemetryHUD />
+                      {/* Simulation Control Panel */}
+                      <SimulationControlPanel
+                        status={simStatus}
+                        eventsGenerated={simEventsGenerated}
+                        casesRegistered={simCasesRegistered}
+                        fraudEvents={simFraudEvents}
+                        rate={simRate}
+                        scenario={simScenario}
+                        loading={simLoading}
+                        onStart={onSimStart}
+                        onPause={onSimPause}
+                        onReset={onSimReset}
+                        onSpeedChange={onSimSpeedChange}
+                        onScenarioChange={onSimScenarioChange}
+                      />
+                      <QuickActions onAction={handleQuickAction} />
+                      <ActiveThreatMatrix />
+                    </div>
+                  </div>
+                )}
+              </div>
+            } />
+
+            <Route path="/login" element={
+              <div className="flex flex-col gap-5">
+                {!simulationMode && (
+                  <>
+                    <HeroStatementBanner
+                      isSimActive={simulationMode}
+                      onStartSim={() => handleToggleSimulation(!simulationMode)}
+                      onExploreCases={() => {
+                        handleToggleSimulation(true);
+                        navigate('/cases');
+                      }}
+                      onOpenNewCase={openCase}
+                    />
+
+                    <UpiSignalOrchestrator />
+
+                    <LandingShowcase
+                      onLaunchSimulation={(scenarioId) => handleToggleSimulation(true, scenarioId)}
+                    />
+                  </>
+                )}
               </div>
             } />
 
@@ -248,6 +330,8 @@ function DashboardShell({
                 searchQueryProp={searchQuery}
               />
             } />
+
+            <Route path="/about" element={<AboutPage />} />
 
             <Route path="/settings" element={
               <SettingsPage
@@ -347,6 +431,7 @@ export default function App() {
   const [simEventsGenerated, setSimEventsGenerated] = useState(0);
   const [simCasesRegistered, setSimCasesRegistered] = useState(0);
   const [simFraudEvents, setSimFraudEvents] = useState(0);
+  const [simLoading, setSimLoading] = useState(false);
 
   // ── Live data ──────────────────────────────────────────────────────────────
   const [liveStats, setLiveStats] = useState(null);
@@ -515,20 +600,59 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    return sessionStorage.getItem('fg_auth') === '1';
+  });
+
   const announce = (msg) => setToast(msg);
+
+  const handleLoginSuccess = (userObj) => {
+    setIsLoggedIn(true);
+    announce(`Signed in as ${userObj?.name || 'Analyst'}`);
+  };
 
   const handleLogout = () => {
     sessionStorage.removeItem('fg_auth');
     sessionStorage.removeItem('fg_user');
+    setIsLoggedIn(false);
     announce('Signed out successfully');
-    navigate('/login');
   };
 
   const handleCaseCreated = async (newTx) => {
     setTransactions(prev => (prev ? [newTx, ...prev] : [newTx]));
-    const res = await saveTransaction(newTx);
-    if (!res.success) {
-      console.warn('[FraudGuard] Failed to save transaction to SQLite:', res.error);
+    const resTx = await saveTransaction(newTx);
+    if (!resTx.success) {
+      console.warn('[FraudGuard] Failed to save transaction to SQLite:', resTx.error);
+    }
+
+    const caseId = `CASE-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newCase = {
+      id: caseId,
+      transaction_id: newTx.id,
+      customer_id: newTx.customer_id || 'CUST-MANUAL',
+      amount: newTx.amount,
+      amount_raw: parseFloat(String(newTx.amount).replace(/[^0-9.]/g, '') || 0),
+      payment_method: newTx.payment_method || newTx.type || 'UPI',
+      location: newTx.raw_data?.state || 'Maharashtra',
+      device_type: newTx.raw_data?.device_type || 'Android',
+      risk_level: newTx.risk || 'low',
+      risk_tier: newTx.risk_tier || 'LOW RISK',
+      action: newTx.action || 'AUTO-APPROVE',
+      fraud_probability: newTx.score || 0,
+      prediction: newTx.risk === 'high' ? 'FRAUD' : 'LEGITIMATE',
+      ground_truth: '',
+      status: newTx.status === 'Flagged' ? 'Under Review' : 'Open',
+      source: 'MANUAL',
+      analyst: 'Mohit S.',
+      summary: newTx.signal || `[MANUAL] Scored ${newTx.amount} via ${newTx.type}`,
+      created_at: newTx.created_at || new Date().toISOString(),
+      isSimulation: false,
+    };
+
+    setLiveCases(prev => [newCase, ...(prev || [])]);
+    const resCase = await createCase(newCase);
+    if (!resCase.success) {
+      console.warn('[FraudGuard] Failed to save case to SQLite:', resCase.error);
     }
   };
 
@@ -540,10 +664,50 @@ export default function App() {
   };
 
   // ── Simulation controls ────────────────────────────────────────────────────
-  const handleSimStart = useCallback(async () => {
-    const res = await startSimulation({ rate: simRate, scenario: simScenario });
-    if (res.success) applySimStatus(res);
-  }, [simRate, simScenario, applySimStatus]);
+  const handleSimStart = useCallback(async (scenarioOverride) => {
+    setSimLoading(true);
+    try {
+      const activeScenario = typeof scenarioOverride === 'string' ? scenarioOverride : simScenario;
+      if (typeof scenarioOverride === 'string' && scenarioOverride !== simScenario) {
+        setSimScenario(scenarioOverride);
+      }
+      const res = await startSimulation({ rate: simRate, scenario: activeScenario });
+      if (res && res.success) {
+        applySimStatus(res);
+        refreshTimeline();
+        refreshCases();
+        refreshAlerts();
+      } else if (res && res.error) {
+        announce(`Simulation: ${res.error}`);
+      }
+    } catch (err) {
+      announce(`Connection error: ${err.message}`);
+    } finally {
+      setSimLoading(false);
+    }
+  }, [simRate, simScenario, applySimStatus, refreshTimeline, refreshCases, refreshAlerts]);
+
+  // ── Fallback Polling: Sync live stats and timeline if simulation is RUNNING ──────────────
+  useEffect(() => {
+    if (simStatus !== 'RUNNING') return undefined;
+
+    const interval = setInterval(async () => {
+      try {
+        const stats = await getDashboardStats();
+        if (stats && stats.success) {
+          setLiveStats(stats);
+          if (stats.simulation) {
+            applySimStatus(stats.simulation);
+          }
+        }
+        refreshTimeline();
+      } catch {
+        // silent fallback
+      }
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [simStatus, applySimStatus, refreshTimeline]);
 
   const handleSimPause = useCallback(async () => {
     const res = await pauseSimulation();
@@ -600,38 +764,38 @@ export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/login" element={<LoginPage onLogin={() => {}} />} />
         <Route path="/*" element={
-          <RequireAuth>
-            <DashboardShell
-              theme={theme}
-              onThemeChange={setTheme}
-              transactions={transactions}
-              onCaseCreated={handleCaseCreated}
-              onStatusChange={handleStatusChange}
-              onLogout={handleLogout}
-              onToast={announce}
-              // Simulation
-              simStatus={simStatus}
-              simRate={simRate}
-              simScenario={simScenario}
-              simEventsGenerated={simEventsGenerated}
-              simCasesRegistered={simCasesRegistered}
-              simFraudEvents={simFraudEvents}
-              onSimStart={handleSimStart}
-              onSimPause={handleSimPause}
-              onSimReset={handleSimReset}
-              onSimSpeedChange={handleSimSpeedChange}
-              onSimScenarioChange={handleSimScenarioChange}
-              // Live data
-              liveStats={liveStats}
-              liveTimeline={liveTimeline}
-              liveCases={liveCases}
-              liveAlerts={liveAlerts}
-              onMarkAllRead={handleMarkAllRead}
-              onMarkAlertRead={handleMarkAlertRead}
-            />
-          </RequireAuth>
+          <DashboardShell
+            isLoggedIn={isLoggedIn}
+            onLoginSuccess={handleLoginSuccess}
+            theme={theme}
+            onThemeChange={setTheme}
+            transactions={transactions}
+            onCaseCreated={handleCaseCreated}
+            onStatusChange={handleStatusChange}
+            onLogout={handleLogout}
+            onToast={announce}
+            // Simulation
+            simStatus={simStatus}
+            simRate={simRate}
+            simScenario={simScenario}
+            simEventsGenerated={simEventsGenerated}
+            simCasesRegistered={simCasesRegistered}
+            simFraudEvents={simFraudEvents}
+            simLoading={simLoading}
+            onSimStart={handleSimStart}
+            onSimPause={handleSimPause}
+            onSimReset={handleSimReset}
+            onSimSpeedChange={handleSimSpeedChange}
+            onSimScenarioChange={handleSimScenarioChange}
+            // Live data
+            liveStats={liveStats}
+            liveTimeline={liveTimeline}
+            liveCases={liveCases}
+            liveAlerts={liveAlerts}
+            onMarkAllRead={handleMarkAllRead}
+            onMarkAlertRead={handleMarkAlertRead}
+          />
         } />
       </Routes>
 

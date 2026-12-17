@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Briefcase, Plus, Search, ChevronRight, ChevronLeft, Clock, CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Briefcase, Plus, Search, ChevronRight, ChevronLeft, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
+import { updateCaseStatus, getCases } from '../services/api';
 
 const STATUS_CFG = {
   Open: { color: '#1769FF', bg: 'rgba(23,105,255,0.1)', border: 'rgba(23,105,255,0.25)', Icon: Clock },
@@ -14,54 +15,114 @@ const RISK_BADGE = {
 };
 
 export const INITIAL_CASES = [
-  { id: 'CASE-2041', date: 'Yesterday, 10:24 AM', analyst: 'Mohit S.', status: 'Open', risk: 'high', txCount: 3, summary: 'Multiple high-value wire transfers to new accounts' },
-  { id: 'CASE-2040', date: 'Yesterday, 09:00 AM', analyst: 'Mohit S.', status: 'Under Review', risk: 'medium', txCount: 7, summary: 'Off-hours ACH activity with unusual merchant codes' },
-  { id: 'CASE-2038', date: 'Yesterday, 04:15 PM', analyst: 'Mohit S.', status: 'Open', risk: 'high', txCount: 2, summary: 'Extreme amount outlier flagged by ML (>6σ from mean)' },
-  { id: 'CASE-2035', date: 'Yesterday, 11:20 AM', analyst: 'Mohit S.', status: 'Closed', risk: 'low', txCount: 12, summary: 'Recurring payroll batch — all cleared after review' },
-  { id: 'CASE-2033', date: 'Sep 18, 08:30 AM', analyst: 'Mohit S.', status: 'Closed', risk: 'medium', txCount: 5, summary: 'Card payment velocity burst — resolved' },
+  { id: 'CASE-2041', date: 'Yesterday, 10:24 AM', analyst: 'Mohit S.', status: 'Open', risk: 'high', txCount: 3, summary: 'CRITICAL: Nocturnal account drainage targeting senior citizen (56+ to 18-25)' },
+  { id: 'CASE-2040', date: 'Yesterday, 09:00 AM', analyst: 'Mohit S.', status: 'Under Review', risk: 'medium', txCount: 4, summary: '2FA CHALLENGE: Rapid collect request bursts from unverified VPAs' },
+  { id: 'CASE-2038', date: 'Yesterday, 04:15 PM', analyst: 'Mohit S.', status: 'Open', risk: 'high', txCount: 2, summary: 'CRITICAL: Remote screen-sharing malware (AnyDesk) probe intercepted' },
+  { id: 'CASE-2035', date: 'Yesterday, 11:20 AM', analyst: 'Mohit S.', status: 'Closed', risk: 'low', txCount: 8, summary: 'CLEARED: Benign daytime balance liquidation (rent & utility transfers)' },
+  { id: 'CASE-2033', date: 'Sep 18, 08:30 AM', analyst: 'Mohit S.', status: 'Closed', risk: 'medium', txCount: 5, summary: 'CLEARED: Multi-hop festive shopping velocity spike — OTP verified' },
 ];
 
-export default function CasesPage({ onOpenNewCase, onToast, liveCases = [], searchQueryProp = '' }) {
-  // Convert live simulation cases to the display format
-  const simCases = liveCases.map(c => {
-    const isFraud = c.prediction === 'FRAUD' || (c.fraud_probability !== undefined && c.fraud_probability >= 0.7);
-    const rawRisk = String(c.risk_level || (isFraud ? 'high' : 'low')).toLowerCase();
-    const normalizedRisk = !isFraud && rawRisk === 'high' ? (c.fraud_probability >= 0.35 ? 'medium' : 'low') : rawRisk;
-    return {
-      id: c.id,
-      date: c.created_at
-        ? new Date(c.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-        : 'Just now',
-      analyst: c.analyst || 'Mohit S.',
-      status: c.status === 'Under Investigation' ? 'Under Review' : (c.status || 'Open'),
-      risk: normalizedRisk,
-      txCount: 1,
-      summary: c.summary || `[SIM] ${c.prediction || 'Unknown'} — ${c.amount || ''} via ${c.payment_method || ''}`,
-      isSimulation: true,
-    };
-  });
+function formatCaseItem(c) {
+  const isFraud = c.prediction === 'FRAUD' || (c.fraud_probability !== undefined && c.fraud_probability >= 0.7);
+  const rawRisk = String(c.risk_level || (isFraud ? 'high' : 'low')).toLowerCase();
+  const normalizedRisk = !isFraud && rawRisk === 'high' ? (c.fraud_probability >= 0.35 ? 'medium' : 'low') : rawRisk;
+  return {
+    id: c.id,
+    date: c.created_at
+      ? new Date(c.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+      : (c.date || 'Just now'),
+    analyst: c.analyst || 'Mohit S.',
+    status: c.status === 'Under Investigation' ? 'Under Review' : (c.status || 'Open'),
+    risk: normalizedRisk,
+    txCount: c.txCount || 1,
+    summary: c.summary || `[SIM] ${c.prediction || 'Unknown'} — ${c.amount || ''} via ${c.payment_method || ''}`,
+    isSimulation: Boolean(c.isSimulation),
+  };
+}
 
-  const [cases, setCases] = useState([...simCases, ...INITIAL_CASES]);
+export default function CasesPage({ onOpenNewCase, onToast, liveCases = [], searchQueryProp = '' }) {
+  const [cases, setCases] = useState(() => {
+    const formattedSim = liveCases.map(formatCaseItem);
+    return [...formattedSim, ...INITIAL_CASES];
+  });
 
   const [search, setSearch] = useState(searchQueryProp);
   const [statusFilter, setStatusFilter] = useState('all');
   const [selected, setSelected] = useState(null);
 
-  React.useEffect(() => {
+  // Sync with prop when global search changes
+  useEffect(() => {
     if (searchQueryProp !== undefined) setSearch(searchQueryProp);
   }, [searchQueryProp]);
 
-  const filtered = cases.filter(c => {
-    if (statusFilter !== 'all' && c.status !== statusFilter) return false;
-    if (search && !c.id.toLowerCase().includes(search.toLowerCase()) && !c.summary.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
+  // Fetch persistent cases from backend SQLite on mount
+  useEffect(() => {
+    let isMounted = true;
+    getCases(50).then(res => {
+      if (isMounted && res.success && res.cases.length > 0) {
+        const fetched = res.cases.map(formatCaseItem);
+        setCases(prev => {
+          const map = new Map();
+          fetched.forEach(c => map.set(c.id, c));
+          prev.forEach(c => {
+            if (!map.has(c.id)) map.set(c.id, c);
+            else map.set(c.id, { ...map.get(c.id), ...c });
+          });
+          return Array.from(map.values());
+        });
+      }
+    }).catch(err => console.warn('[CasesPage] Could not load backend cases:', err));
+    return () => { isMounted = false; };
+  }, []);
 
-  const updateStatus = (id, newStatus) => {
+  // Sync live simulation cases dynamically when SSE pushes them
+  useEffect(() => {
+    if (!liveCases || liveCases.length === 0) return;
+    const formatted = liveCases.map(formatCaseItem);
+    setCases(prev => {
+      const map = new Map();
+      formatted.forEach(c => map.set(c.id, c));
+      prev.forEach(c => {
+        if (!map.has(c.id)) map.set(c.id, c);
+      });
+      return Array.from(map.values());
+    });
+  }, [liveCases]);
+
+  const filtered = useMemo(() => {
+    const list = cases.filter(c => {
+      if (statusFilter !== 'all' && c.status !== statusFilter) return false;
+      if (search && !c.id.toLowerCase().includes(search.toLowerCase()) && !c.summary.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    });
+    // Ensure new generated cases always show on top
+    return list.sort((a, b) => {
+      const timeA = new Date(a.created_at || a.timestamp || a.date || 0).getTime();
+      const timeB = new Date(b.created_at || b.timestamp || b.date || 0).getTime();
+      if (!isNaN(timeA) && !isNaN(timeB) && timeA !== timeB) return timeB - timeA;
+      const numA = parseInt((a.id || '').replace(/\D/g, ''), 10) || 0;
+      const numB = parseInt((b.id || '').replace(/\D/g, ''), 10) || 0;
+      return numB - numA;
+    });
+  }, [cases, statusFilter, search]);
+
+  const updateStatus = useCallback(async (id, newStatus) => {
+    const prevStatus = cases.find(c => c.id === id)?.status;
+    // Optimistic UI update
     setCases(prev => prev.map(c => c.id === id ? { ...c, status: newStatus } : c));
     setSelected(null);
     onToast?.(`${id} marked as ${newStatus}`);
-  };
+
+    // Persist to backend SQLite
+    const res = await updateCaseStatus(id, newStatus);
+    if (!res.success) {
+      console.warn(`[CasesPage] Failed to persist status update for ${id} to backend:`, res.error);
+      if (prevStatus) {
+        setCases(prev => prev.map(c => c.id === id ? { ...c, status: prevStatus } : c));
+        onToast?.(`Failed to update ${id} status on server`);
+      }
+    }
+  }, [cases, onToast]);
 
   const pageSize = 10;
   const [currentPage, setCurrentPage] = useState(1);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowLeftRight, Plus } from 'lucide-react';
 import TransactionRiskAnalysis from '../components/TransactionRiskAnalysis';
 

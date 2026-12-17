@@ -70,8 +70,8 @@ class SimulationSSEManager {
           if (msg.type) {
             this._emit(msg.type, msg.data || msg);
           }
-        } catch (e) {
-          // Ignore parse errors
+        } catch {
+          // Ignore malformed SSE JSON frames
         }
       };
 

@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Activity,
   AlertTriangle,
-  Users,
   FileText,
   Link as LinkIcon,
   CheckCircle,

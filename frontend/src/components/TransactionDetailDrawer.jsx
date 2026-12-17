@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, AlertTriangle, CheckCircle2, AlertCircle, ExternalLink, Shield } from 'lucide-react';
+import { X, AlertTriangle, CheckCircle2, AlertCircle, Shield, ShieldAlert } from 'lucide-react';
 import { formatTransactionTime } from '../utils/formatTime';
 
 const RISK_CONFIG = {
@@ -24,9 +24,18 @@ export default function TransactionDetailDrawer({ tx, onClose, onStatusChange })
 
   if (!tx) return null;
 
-  const risk = RISK_CONFIG[tx.risk] || RISK_CONFIG.low;
+  const rawRisk = String(tx.risk || (tx.score >= 0.7 ? 'high' : tx.score >= 0.2 ? 'medium' : 'low')).toLowerCase();
+  const risk = RISK_CONFIG[rawRisk] || RISK_CONFIG.low;
   const RiskIcon = risk.Icon;
-  const scorePct = Math.round(tx.score * 100);
+  const scorePct = Math.round((tx.score ?? tx.fraud_probability ?? 0) * 100);
+
+  const rawData = tx.raw_data && typeof tx.raw_data === 'object' ? tx.raw_data : {};
+  const senderBank = tx.sender_bank || rawData.sender_bank;
+  const receiverBank = tx.receiver_bank || rawData.receiver_bank;
+  const corridor = senderBank && receiverBank ? `${senderBank} → ${receiverBank}` : null;
+  const category = tx.merchant_category || rawData.merchant_category;
+  const tier = tx.risk_tier || (scorePct >= 70 ? 'CRITICAL RISK' : scorePct >= 20 ? 'HIGH RISK' : scorePct >= 2 ? 'MEDIUM RISK' : 'LOW RISK');
+  const action = tx.action || (scorePct >= 70 ? 'DECLINE & FREEZE' : scorePct >= 20 ? 'MANUAL REVIEW' : scorePct >= 2 ? '2FA CHALLENGE' : 'AUTO-APPROVE');
 
   return (
     <>
@@ -39,7 +48,7 @@ export default function TransactionDetailDrawer({ tx, onClose, onStatusChange })
 
       {/* Drawer panel */}
       <aside
-        className="fixed right-0 top-0 h-full z-50 w-full max-w-[420px] flex flex-col"
+        className="fixed right-0 top-0 h-full z-50 w-full max-w-[440px] flex flex-col"
         style={{
           background: 'linear-gradient(160deg, rgba(230,242,255,0.97) 0%, rgba(215,234,255,0.97) 100%)',
           backdropFilter: 'blur(40px) saturate(200%)',
@@ -53,24 +62,24 @@ export default function TransactionDetailDrawer({ tx, onClose, onStatusChange })
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/60 dark:border-white/10">
           <div>
-            <h2 className="text-[18px] font-bold text-[#0B1B3A] font-[family-name:var(--font-display)]">
+            <h2 className="text-[18px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC] font-[family-name:var(--font-display)]">
               {tx.id}
             </h2>
-            <p className="text-[12px] text-[#58709A] mt-0.5">{formatTransactionTime(tx)}</p>
+            <p className="text-[12px] text-[#58709A] dark:text-[#94A3B8] mt-0.5">{formatTransactionTime(tx)}</p>
           </div>
           <button
             onClick={onClose}
             className="w-9 h-9 rounded-full bg-white/60 border border-white/70 flex items-center justify-center hover:bg-white/90 transition-all cursor-pointer"
             aria-label="Close"
           >
-            <X className="w-4 h-4 text-[#475569]" />
+            <X className="w-4 h-4 text-[#475569] dark:text-[#CBD5E1]" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
+        <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
 
           {/* Risk Level + Score */}
           <div
@@ -83,59 +92,69 @@ export default function TransactionDetailDrawer({ tx, onClose, onStatusChange })
             >
               <RiskIcon className="w-5 h-5" style={{ color: risk.color }} strokeWidth={2.2} />
             </div>
-            <div className="flex-1">
-              <p className="text-[13px] font-bold" style={{ color: risk.color }}>{risk.label}</p>
-              <p className="text-[12px] text-[#52698F] mt-0.5">{tx.signal}</p>
+            <div className="flex-1 min-w-0">
+              <span className="text-[10.5px] uppercase tracking-wider font-extrabold" style={{ color: risk.color }}>
+                {tier}
+              </span>
+              <p className="text-[13px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC] truncate">
+                {action}
+              </p>
             </div>
             <div
               className="text-[22px] font-bold tabular-nums font-[family-name:var(--font-display)]"
               style={{ color: risk.color }}
             >
-              {tx.score.toFixed(2)}
+              {(tx.score ?? 0).toFixed(2)}
             </div>
           </div>
 
           {/* Score bar */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[12px] font-semibold text-[#52698F]">ML Risk Score</span>
-              <span className="text-[12px] font-bold text-[#0B1B3A]">{scorePct}%</span>
+              <span className="text-[12px] font-semibold text-[#52698F] dark:text-[#94A3B8]">Dual-Ensemble Risk Score</span>
+              <span className="text-[12px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC]">{scorePct}%</span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-white/60 border border-white/70 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-white/60 dark:bg-white/10 border border-white/70 dark:border-white/15 overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
                   width: `${scorePct}%`,
-                  background: `linear-gradient(90deg, #18A96B, ${scorePct > 70 ? '#F04444' : scorePct > 40 ? '#F5A623' : '#18A96B'})`,
+                  background: `linear-gradient(90deg, #18A96B, ${scorePct > 70 ? '#F04444' : scorePct > 35 ? '#F5A623' : '#18A96B'})`,
                 }}
               />
             </div>
-            <div className="flex justify-between mt-1">
-              <span className="text-[10px] text-[#7C8DA8]">Low</span>
-              <span className="text-[10px] text-[#7C8DA8]">High</span>
+            <div className="flex justify-between mt-1 text-[10px] text-[#7C8DA8] dark:text-[#94A3B8]">
+              <span>Auto-Approve (&lt;2%)</span>
+              <span>2FA (&lt;20%)</span>
+              <span>Hold (&lt;70%)</span>
+              <span>Freeze (&ge;70%)</span>
             </div>
           </div>
 
           {/* Details grid */}
           <div className="glass-card" style={{ padding: '16px 18px' }}>
-            <h3 className="text-[12.5px] font-bold text-[#52698F] uppercase tracking-wider mb-3">
-              Transaction Details
+            <h3 className="text-[12px] font-bold text-[#52698F] dark:text-[#94A3B8] uppercase tracking-wider mb-3">
+              UPI Transaction Details
             </h3>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2.5">
               {[
                 { label: 'Amount', value: tx.amount, bold: true },
-                { label: 'Type', value: tx.type },
+                { label: 'Payment Rail', value: tx.type || tx.payment_method || 'UPI (P2M)' },
+                ...(corridor ? [{ label: 'Bank Corridor', value: corridor }] : []),
+                ...(category ? [{ label: 'Category', value: category }] : []),
+                ...(tx.location ? [{ label: 'Location', value: tx.location }] : []),
+                ...(tx.device_type ? [{ label: 'Device', value: tx.device_type }] : []),
                 { label: 'Timestamp', value: formatTransactionTime(tx) },
                 { label: 'Status', value: tx.status, isStatus: true },
               ].map(({ label, value, bold, isStatus }) => (
-                <div key={label} className="flex items-center justify-between">
-                  <span className="text-[13px] text-[#58709A]">{label}</span>
+                <div key={label} className="flex items-center justify-between text-[13px]">
+                  <span className="text-[#58709A] dark:text-[#94A3B8]">{label}</span>
                   {isStatus ? (
                     <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md ${STATUS_STYLES[value] || ''}`}>
                       {value}
                     </span>
                   ) : (
-                    <span className={`text-[13px] text-[#0B1B3A] ${bold ? 'font-bold' : 'font-medium'}`}>
+                    <span className={`text-[#0B1B3A] dark:text-[#F8FAFC] ${bold ? 'font-bold' : 'font-medium'}`}>
                       {value}
                     </span>
                   )}
@@ -144,18 +163,57 @@ export default function TransactionDetailDrawer({ tx, onClose, onStatusChange })
             </div>
           </div>
 
+          {/* Telemetry Vectors (if present) */}
+          {(rawData.remote_access_flag !== undefined || rawData.ip_risk_score !== undefined || tx.applied_guardrails?.length > 0) && (
+            <div className="glass-inset rounded-xl p-3.5 space-y-1.5 text-[12px]">
+              <div className="flex items-center gap-1.5 text-[#1769FF] font-bold">
+                <ShieldAlert className="w-4 h-4" />
+                <span>Security & Guardrail Interceptions</span>
+              </div>
+              {tx.applied_guardrails?.length > 0 ? (
+                <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 font-medium">
+                  {tx.applied_guardrails.join(', ')}
+                </div>
+              ) : rawData.remote_access_flag ? (
+                <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 font-medium">
+                  Remote screen-sharing software (AnyDesk/TeamViewer) detected
+                </div>
+              ) : (
+                <p className="text-[#52698F] dark:text-[#94A3B8]">Clean telemetry vector · No malware circuit breakers tripped</p>
+              )}
+            </div>
+          )}
+
           {/* Detection signal */}
           <div className="glass-inset rounded-xl p-4">
             <div className="flex items-center gap-2 mb-1.5">
               <Shield className="w-4 h-4 text-[#1769FF]" strokeWidth={2.2} />
-              <span className="text-[12.5px] font-bold text-[#0B1B3A]">Detection Signal</span>
+              <span className="text-[12.5px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC]">Detection Signal & Notes</span>
             </div>
-            <p className="text-[13px] text-[#52698F] leading-relaxed">{tx.signal}</p>
+            <p className="text-[13px] text-[#52698F] dark:text-[#CBD5E1] leading-relaxed">
+              {tx.signal || 'Standard legitimate transaction pattern evaluated by model ensemble.'}
+            </p>
           </div>
+
+          {/* SHAP top attributions */}
+          {tx.top_shap?.length > 0 && (
+            <div className="glass-card p-3 space-y-1.5">
+              <span className="text-[11px] font-bold text-[#8067FF] uppercase tracking-wider">
+                Top Attribution Factors (TreeSHAP)
+              </span>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {tx.top_shap.map((s, i) => (
+                  <span key={i} className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#8067FF]/10 text-[#8067FF] border border-[#8067FF]/20">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer actions */}
-        <div className="px-6 py-4 border-t border-white/60 flex gap-3">
+        <div className="px-6 py-4 border-t border-white/60 dark:border-white/10 flex gap-3">
           {tx.status !== 'Flagged' && (
             <button
               onClick={() => { onStatusChange?.(tx.id, 'Flagged'); onClose?.(); }}
@@ -174,7 +232,7 @@ export default function TransactionDetailDrawer({ tx, onClose, onStatusChange })
           )}
           <button
             onClick={onClose}
-            className="flex-1 h-[42px] rounded-[14px] text-[13px] font-semibold text-[#52698F] border border-white/70 bg-white/50 hover:bg-white/80 transition-all cursor-pointer"
+            className="flex-1 h-[42px] rounded-[14px] text-[13px] font-semibold text-[#52698F] dark:text-[#CBD5E1] border border-white/70 dark:border-white/15 bg-white/50 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10 transition-all cursor-pointer"
           >
             Close
           </button>

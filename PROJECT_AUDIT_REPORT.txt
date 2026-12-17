@@ -1,0 +1,460 @@
+# FraudGuard — Complete System Architecture, Codebase Audit & Improvement Dossier
+
+> **Purpose of this document:**  
+> This file is a complete, production-grade architectural and technical audit of the **FraudGuard** repository. It documents every component, backend route, machine learning pipeline, data model, frontend state mechanism, identified bugs, technical debt, and areas for improvement.  
+> **You can copy, attach, or pass this entire file to any AI model (ChatGPT, Claude, DeepSeek, etc.) alongside the prompt in Section 9 to receive deep, targeted architecture recommendations and implementation code.**
+
+---
+
+## Table of Contents
+1. [Executive Summary & System Purpose](#1-executive-summary--system-purpose)
+2. [High-Level Architecture & Tech Stack](#2-high-level-architecture--tech-stack)
+3. [Repository Directory & File Inventory](#3-repository-directory--file-inventory)
+4. [Machine Learning Pipeline & Model Specifications](#4-machine-learning-pipeline--model-specifications)
+5. [Backend Architecture & API Specification](#5-backend-architecture--api-specification)
+6. [Database Schema & Data Models](#6-database-schema--data-models)
+7. [Frontend Architecture, UI & State Management](#7-frontend-architecture-ui--state-management)
+8. [Comprehensive Technical Debt, Bugs & Limitations](#8-comprehensive-technical-debt-bugs--limitations)
+9. [Prioritized Improvement Roadmap & Ideas](#9-prioritized-improvement-roadmap--ideas)
+10. [Copy-Paste AI Prompt Template](#10-copy-paste-ai-prompt-template)
+
+---
+
+## 1. Executive Summary & System Purpose
+
+**FraudGuard** is an end-to-end intelligent fraud detection and investigation platform designed for financial compliance teams, risk officers, and forensic fraud analysts.
+
+### Core Value Proposition
+- **Real-Time ML Fraud Scoring:** Evaluates incoming banking transactions (Transfers, Cash-Outs, Merchant Payments, Cash-In, Debits) using a temporal **LightGBM** classifier trained on historical financial transfer patterns (PaySim synthetic financial dataset).
+- **Live SSE Streaming Telemetry:** Uses Server-Sent Events (SSE) to deliver sub-50ms latency event streams to an interactive monitoring dashboard.
+- **Built-in Simulation Engine:** A multi-scenario background simulation thread that injects synthetic legitimate and fraudulent transactions at configurable velocities (Slow 5/min, Normal 20/min, Fast 50/min) and scenarios (Normal 5% fraud, Mixed 20% fraud, Spike 50% fraud).
+- **Case Management & Forensic Review:** Provides a forensic drawer, case investigation pages, risk filtering, and status progression (`Under Investigation`, `Under Review`, `Resolved - Fraud`, `Cleared`).
+- **Batch CSV Analysis:** Allows risk analysts to drag-and-drop CSV files containing hundreds of transactions to perform batch ML inference with instant visual risk breakdowns.
+
+---
+
+## 2. High-Level Architecture & Tech Stack
+
+### Architecture Diagram
+
+```mermaid
+flowchart TD
+    subgraph Frontend ["Frontend (React 19 + Vite + Tailwind v4)"]
+        UI["Dashboard & Pages\n(/, /transactions, /cases, /analytics, /alerts, /settings)"]
+        SSE_Client["SimulationSSEManager\n(EventSource /api/live/events)"]
+        Fallback_Poll["4s Fallback Poller\n(/api/dashboard/stats)"]
+        CanvasCharts["HTML5 Canvas Visualizations\n(LiveFraudGraph & KPICards Sparklines)"]
+    end
+
+    subgraph Backend ["Backend (Flask + Gunicorn + Python 3.13)"]
+        API_Layer["REST Endpoints\n(/api/predict, /api/cases, /api/alerts, etc.)"]
+        SSE_Hub["SSE Broadcast Broker\n(_subscribers queue)"]
+        Sim_Thread["SimulationEngine (Background Thread)\nPattern Generator & Auto-Inference"]
+    end
+
+    subgraph ML ["Machine Learning Layer"]
+        LGBM["LightGBM Classifier\n(fraud_model_temporal.pkl)"]
+        Threshold["Decision Threshold: 0.90\n(fraud_threshold.txt)"]
+    end
+
+    subgraph Storage ["Persistence Layer"]
+        SQLite["SQLite Database (WAL Mode)\n(fraudguard.db)"]
+        Tables["transactions | cases | alerts | simulation_timeline"]
+    end
+
+    UI -->|HTTP POST/GET| API_Layer
+    SSE_Client <==|Server-Sent Events| SSE_Hub
+    Fallback_Poll -.->|Periodic Sync| API_Layer
+
+    API_Layer -->|Predict Proba| LGBM
+    Sim_Thread -->|Evaluate Pattern| LGBM
+    LGBM -.->|Read Threshold| Threshold
+
+    API_Layer -->|Read / Write| SQLite
+    Sim_Thread -->|Insert Events| SQLite
+    Sim_Thread -->|Push Message| SSE_Hub
+    SQLite --> Tables
+```
+
+### Technology Stack Summary
+
+| Layer | Technologies Used | Key Packages / Modules |
+| :--- | :--- | :--- |
+| **Frontend** | React 19, Vite 8, Tailwind CSS v4, Lucide Icons | `react@19.2.8`, `react-router-dom@7.18.4`, `lucide-react@1.47.0`, `canvas-confetti@1.9.4`, `neo4j-driver@6.2.0` *(unused)* |
+| **Backend** | Python 3.13, Flask 3.x, Gunicorn | `flask`, `flask-cors`, `joblib`, `pandas`, `numpy`, `sqlite3`, `threading`, `uuid` |
+| **Machine Learning** | LightGBM, Scikit-Learn | `lightgbm`, `scikit-learn==1.7.2`, `pandas`, `joblib` |
+| **Database** | SQLite 3 | WAL mode, synchronous=NORMAL, 30s timeout |
+| **Deployment** | Vercel (Frontend), Render (Backend) | `Procfile` (`gunicorn --chdir backend -w 1 --threads 16 app:app`), `vercel.json` |
+
+---
+
+## 3. Repository Directory & File Inventory
+
+```text
+FraudGuard 2.0/
+├── Procfile                               # Root Procfile for cloud deployment (Gunicorn)
+├── README.md                              # Project documentation & feature showcase
+├── backend/
+│   ├── app.py                             # Main Flask application (1,291 lines): endpoints, simulation engine, DB logic
+│   ├── fraudguard.db                      # SQLite database file storing persistent records
+│   ├── requirements.txt                   # Python dependencies
+│   ├── Procfile                           # Backend-specific Procfile
+│   ├── FraudGuard_Antigravity_Handoff.md  # Legacy handoff document from initial prototyping
+│   ├── outputs/                           # Directory for simulation artifacts/exports
+│   └── uploads/                           # Temporary directory for file uploads
+├── ml_model/
+│   ├── fraud_model_temporal.pkl           # Trained LightGBM model binary
+│   ├── fraud_threshold.txt                # Decision threshold configuration file (default: 0.90)
+│   ├── test_transactions.csv              # 30-row sample CSV matching the 11 ML features
+│   ├── evaluate_model.py                  # Standalone CLI evaluation script
+│   ├── DATASET_SOURCES.md                 # Curated benchmark dataset references
+│   └── README.md                          # ML specifications and feature schema
+└── frontend/
+    ├── package.json                       # NPM dependencies and scripts (Vite, React 19, Tailwind)
+    ├── vite.config.js                     # Vite build configuration with Tailwind plugin
+    ├── vercel.json                        # SPA rewrite rules for Vercel deployment
+    ├── .oxlintrc.json                     # Oxlint linter rules
+    ├── index.html                         # HTML entry point with meta tags and font links
+    ├── public/
+    │   ├── sample_transactions.csv        # Downloadable sample dataset for batch upload testing
+    │   └── wallpaper.jpg                  # Background asset
+    └── src/
+        ├── main.jsx                       # Application bootstrap (BrowserRouter, React.StrictMode)
+        ├── App.jsx                        # Root component (688 lines): simulation state, SSE subscriber, routes
+        ├── App.css / index.css            # Global CSS, glassmorphism styles, dark mode tokens
+        ├── components/
+        │   ├── FluidBackground.jsx        # Animated CSS ambient gradient background
+        │   ├── GuidedTour.jsx             # Step-by-step onboarding walkthrough for new analysts
+        │   ├── KPICards.jsx               # Top metrics (Total Cases, Active Alerts, Review Rate) + Canvas sparklines
+        │   ├── LiveCaseFeed.jsx           # Real-time streaming case cards with risk badges
+        │   ├── LiveFraudGraph.jsx         # 4-series HTML5 Canvas chart (Happening, Reported, Actual, ML)
+        │   ├── NewCaseModal.jsx           # Modal to manually test transactions or enter new fraud cases
+        │   ├── NotificationsPanel.jsx     # Slide-out alerts flyout with Mark-All-Read action
+        │   ├── QuickActions.jsx           # Shortcut buttons for actions (Upload, Case, Analytics)
+        │   ├── QuoteCard.jsx              # Informational compliance quote card
+        │   ├── RecentActivity.jsx         # Secondary activity stream component
+        │   ├── SafetyBanner.jsx           # Fraud prevention advisory banner
+        │   ├── Sidebar.jsx                # Collapsible navigation bar with theme switcher
+        │   ├── SimulationControlPanel.jsx # Start/Pause/Reset, Speed (Slow/Normal/Fast), Scenario controls
+        │   ├── TopBar.jsx                 # Global search, profile badge, notifications bell, New Case button
+        │   ├── TransactionDetailDrawer.jsx# Slide-in forensic inspection drawer for individual transactions
+        │   ├── TransactionRiskAnalysis.jsx# Primary transactions data table with search, filters, pagination
+        │   ├── UploadModal.jsx            # Drag-and-drop CSV batch analysis modal with risk metrics
+        │   └── WelcomeHeader.jsx          # Personalized analyst greeting, date, and live telemetry pill
+        ├── pages/
+        │   ├── AlertsPage.jsx             # Security alerts management page with severity filters
+        │   ├── AnalyticsPage.jsx          # Fraud trend charts, donut distribution, model metrics
+        │   ├── CasesPage.jsx              # Case management list with review/close status actions
+        │   ├── LoginPage.jsx              # Authentication screen with demo credentials
+        │   ├── SettingsPage.jsx           # Analyst preferences, notifications, theme toggles
+        │   └── TransactionsPage.jsx       # Dedicated full-page view for transaction auditing
+        ├── services/
+        │   ├── api.js                     # Fetch wrapper for predictions, batching, transaction CRUD
+        │   └── simulationService.js       # EventSource SSE manager, simulation controls, stats fetching
+        └── utils/
+            └── formatTime.js              # Time formatting helpers and live relative-time ticker hook
+```
+
+---
+
+## 4. Machine Learning Pipeline & Model Specifications
+
+### Model Profile
+- **Architecture:** LightGBM Classifier (`LGBMClassifier`), trained on financial fraud patterns derived from PaySim.
+- **Serialization:** Python `joblib` file located at `ml_model/fraud_model_temporal.pkl`.
+- **Inference Time:** ~10ms–40ms per transaction.
+- **Classification Threshold:** `0.90` (read dynamically from `ml_model/fraud_threshold.txt`). Probabilities $\ge 0.90$ are flagged as `FRAUD`, while $< 0.90$ are classified as `LEGITIMATE`.
+
+### Expected Feature Schema
+The model strictly expects an ordered DataFrame with **11 numerical features**:
+```text
+1. step             (int/float)   Hour of simulation/temporal window (1 to 744)
+2. amount           (float)       Transaction value in monetary units
+3. oldbalanceOrg    (float)       Sender initial balance before transaction
+4. newbalanceOrig   (float)       Sender balance after transaction
+5. oldbalanceDest   (float)       Recipient initial balance before transaction
+6. newbalanceDest   (float)       Recipient balance after transaction
+7. type_CASH_IN     (binary 0/1)  1 if deposit, 0 otherwise
+8. type_CASH_OUT    (binary 0/1)  1 if withdrawal/cash-out, 0 otherwise
+9. type_DEBIT       (binary 0/1)  1 if debit card purchase, 0 otherwise
+10. type_PAYMENT    (binary 0/1)  1 if merchant/POS payment, 0 otherwise
+11. type_TRANSFER   (binary 0/1)  1 if wire/account transfer, 0 otherwise
+```
+
+### Risk Stratification Logic
+In the backend pipeline (`run_ml_pipeline` in `backend/app.py`), probability is mapped into three operational risk tiers:
+- **High Risk:** `prediction == "FRAUD"` (Probability $\ge 0.90$)
+- **Medium Risk:** `prediction == "LEGITIMATE"` and Probability $\ge 0.35$
+- **Low Risk:** Probability $< 0.35$
+
+### Model Realities & Synthetic Generation Rules
+The synthetic generator in `app.py` reproduces genuine PaySim behavior:
+1. **Legitimate Patterns:** Diverse payments (`PAYMENT`, `CASH_IN`, `DEBIT`, `TRANSFER`) where account balance remains positive, old balance exceeds transfer amount, and destination balance updates consistently.
+2. **Fraudulent Patterns:** Highly concentrated in `TRANSFER` and `CASH_OUT` where `newbalanceOrig == 0.0` (account completely emptied/drained in a burst) to lightly-used destination accounts.
+
+---
+
+## 5. Backend Architecture & API Specification
+
+The backend is built with **Flask 3.x**, running multi-threaded Gunicorn in production. It hosts the REST API, manages an SQLite database with Write-Ahead Logging (WAL), and executes a background simulation thread that feeds an SSE broadcast channel.
+
+### Endpoint Catalog
+
+#### System & Health
+- `GET /`: Returns service status, threshold, and model loaded state.
+- `GET /api/health`: Health probe used by frontend for connectivity verification and cloud auto-wake.
+- `GET /api/model-info`: Returns model type, number of features, and feature names.
+
+#### Machine Learning Inference
+- `POST /api/predict`: Evaluates a single transaction JSON containing the 11 feature keys.
+  - *Returns:* `{ success: true, status: "FRAUD"|"LEGITIMATE", is_fraud: bool, fraud_probability: float, risk_score: float, threshold: float }`
+- `POST /api/predict/batch`: Evaluates an array of transaction feature objects.
+  - *Returns:* `{ success: true, total_transactions: int, fraud_transactions: int, legitimate_transactions: int, fraud_rate: float, results: [...] }`
+
+#### Persistent Transactions API
+- `GET /api/transactions`: Fetches all saved transactions ordered by `created_at DESC`.
+- `POST /api/transactions`: Inserts or updates a transaction in SQLite.
+- `PATCH /api/transactions/<tx_id>/status`: Updates transaction review status (`Flagged`, `Reviewing`, `Cleared`).
+
+#### Live Simulation & Telemetry
+- `POST /api/simulation/start`: Starts or resumes the background simulation loop. Accepts `{ rate: int, scenario: "normal"|"mixed"|"spike" }`.
+- `POST /api/simulation/pause`: Pauses event generation without clearing counters.
+- `POST /api/simulation/reset`: Halts simulation, clears counters and empties `simulation_timeline` table.
+- `POST /api/simulation/config`: Hot-reconfigures generation rate and scenario without restarting the loop.
+- `GET /api/simulation/status`: Returns current simulation status and cumulative counters.
+- `GET /api/live/events`: **Server-Sent Events (SSE)** endpoint. Streams real-time JSON events (`status`, `stats`, `transaction`, `case`, `alert`, `timeline_point`, `heartbeat`).
+
+#### Dashboard & Analytics
+- `GET /api/dashboard/stats`: Returns aggregated case and alert counts (`total_cases`, `fraud_cases`, `active_alerts`, `under_investigation`, `high_risk_cases`, `legitimate_cases`).
+- `GET /api/dashboard/fraud-timeline?limit=20`: Aggregates the last $N$ minutes of simulation activity into 4 metrics: `happening`, `reported`, `actual_fraud`, `ml_fraud`.
+
+#### Case & Alert Management
+- `GET /api/cases?limit=50`: Returns recorded fraud cases.
+- `POST /api/cases`: Manually registers an investigation case.
+- `PATCH /api/cases/<case_id>/status`: Updates case investigation status (`Under Investigation`, `Under Review`, `Closed`).
+- `GET /api/alerts?limit=50`: Returns triggered alerts.
+- `PATCH /api/alerts/<alert_id>/read`: Marks an individual alert as read and broadcasts updated unread count.
+- `POST /api/alerts/read-all`: Marks all active alerts as read.
+
+---
+
+## 6. Database Schema & Data Models
+
+SQLite database (`backend/fraudguard.db`) configured with:
+```sql
+PRAGMA journal_mode=WAL;
+PRAGMA synchronous=NORMAL;
+PRAGMA busy_timeout=10000;
+```
+
+### Table Definitions
+
+#### 1. `transactions`
+Stores both historical demo records and live simulated transactions.
+```sql
+CREATE TABLE transactions (
+    id TEXT PRIMARY KEY,
+    timestamp TEXT,
+    amount TEXT,
+    type TEXT,
+    score REAL,
+    risk TEXT,
+    signal TEXT,
+    status TEXT,
+    raw_data TEXT,              -- JSON encoded 11 features
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    case_id TEXT,
+    customer_id TEXT,
+    location TEXT,
+    device_type TEXT,
+    ip_address TEXT,
+    payment_method TEXT,
+    ground_truth TEXT,          -- "FRAUD" or "LEGITIMATE"
+    model_prediction TEXT,      -- "FRAUD" or "LEGITIMATE"
+    fraud_probability REAL,
+    is_synthetic INTEGER DEFAULT 0
+);
+```
+
+#### 2. `cases`
+Stores forensic investigation cases opened automatically for high-risk alerts or manually by analysts.
+```sql
+CREATE TABLE cases (
+    id TEXT PRIMARY KEY,        -- Format: FG-YYYY-NNNNNN
+    transaction_id TEXT,
+    customer_id TEXT,
+    amount TEXT,
+    amount_raw REAL,
+    payment_method TEXT,
+    location TEXT,
+    device_type TEXT,
+    risk_level TEXT,
+    fraud_probability REAL,
+    prediction TEXT,
+    ground_truth TEXT,
+    status TEXT DEFAULT 'Under Investigation',
+    source TEXT DEFAULT 'MANUAL',
+    analyst TEXT DEFAULT 'Mohit S.',
+    summary TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+#### 3. `alerts`
+Stores analyst notifications triggered by anomalous scores.
+```sql
+CREATE TABLE alerts (
+    id TEXT PRIMARY KEY,        -- Format: ALT-XXXXXXXX
+    case_id TEXT,
+    transaction_id TEXT,
+    title TEXT,
+    body TEXT,
+    amount TEXT,
+    risk_level TEXT,
+    fraud_probability REAL,
+    alert_type TEXT DEFAULT 'HIGH_RISK',
+    severity TEXT DEFAULT 'High',
+    read INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+#### 4. `simulation_timeline`
+Stores minute-by-minute historical buckets for graph telemetry.
+```sql
+CREATE TABLE simulation_timeline (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    minute_slot TEXT,           -- Format: "HH:MM" (UTC)
+    happening_count INTEGER DEFAULT 0,
+    reported_count INTEGER DEFAULT 0,
+    actual_fraud_count INTEGER DEFAULT 0,
+    ml_fraud_count INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+---
+
+## 7. Frontend Architecture, UI & State Management
+
+### Client Stack
+- **Framework:** React 19 (`react` + `react-dom` v19.2.8)
+- **Routing:** React Router v7 (`react-router-dom` v7.18.4)
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite` + `tailwindcss` v4.3.3)
+- **Design Language:** Glassmorphic UI with dynamic backdrop filters (`backdrop-blur-md`), ambient lighting blobs (`FluidBackground.jsx`), and system-wide Dark / Light mode toggling.
+
+### Routes Breakdown
+| Path | Component | Purpose |
+| :--- | :--- | :--- |
+| `/login` | `LoginPage.jsx` | Authentication gateway (demo credentials) |
+| `/` | `DashboardShell` (Home) | Central command center: KPI cards, Live Canvas Chart, Live Case Feed, Simulation Controller |
+| `/transactions` | `TransactionsPage.jsx` | Full transaction audit log with sorting, search, risk pills, and detail drawer |
+| `/cases` | `CasesPage.jsx` | Investigation case board with status filters and review triggers |
+| `/analytics` | `AnalyticsPage.jsx` | Fraud trends, transaction type distributions, and model performance indicators |
+| `/alerts` | `AlertsPage.jsx` | Alert center with unread counters, severity badges, and bulk-read actions |
+| `/settings` | `SettingsPage.jsx` | Profile customization, backend endpoint targeting, and notification toggles |
+
+### Real-Time State Architecture
+1. **Singleton SSE Connection (`SimulationSSEManager`):**  
+   Manages a single `EventSource` connection to `/api/live/events` with automatic exponential reconnection (1s up to 30s) and multi-handler event dispatching.
+2. **Event Dispatch Flow:**  
+   SSE sends JSON payloads with event types (`transaction`, `case`, `alert`, `stats`, `timeline_point`). `App.jsx` handles these events and updates React states:
+   - `liveCases`: Prepends new case cards to the dashboard feed.
+   - `transactions`: Prepends newly scored transactions to the audit log.
+   - `liveAlerts`: Updates active alert badges and triggers audio/toast announcements.
+   - `liveTimeline`: Refreshes minute-by-minute graph telemetry.
+3. **Safety Fallback Polling:**  
+   If the simulation is `RUNNING`, an auxiliary 4-second poller (`setInterval`) polls `/api/dashboard/stats` to ensure the UI stays synchronized even if an SSE packet drops.
+
+---
+
+## 8. Comprehensive Technical Debt, Bugs & Limitations
+
+An in-depth codebase audit reveals several high-priority architectural gaps, functional bugs, and optimization opportunities:
+
+### 1. Architectural Disconnects & Unused Dependencies
+- **Unused Neo4j Driver:** `neo4j-driver@^6.2.0` is installed in `package.json`, and the README highlights a *"Digital Artifact Correlator (IPs, devices, mule networks)"*, but **no Neo4j connection or graph visualization exists** in the code. The correlation is simulated through string metadata.
+- **`NewCaseModal` Creates a Transaction, Not a Case:** In `NewCaseModal.jsx`, clicking "Save to Transaction Table" calls `onCaseCreated` which invokes `saveTransaction(newTx)`. It adds an entry to the `transactions` table, but **never calls `POST /api/cases`** to create an actual investigation case.
+
+### 2. State & Persistence Bugs
+- **`CasesPage` Status Changes Not Saved to Backend:** In `CasesPage.jsx`, updating a case status (`Move to Review`, `Close Case`, `Reopen`) only mutates local React component state (`setCases`). It does not invoke `PATCH /api/cases/<case_id>/status`. Any status update is **wiped out upon page refresh**.
+- **`CasesPage` Fails to Sync Live Incoming Cases:** `CasesPage.jsx` initializes its state via `useState([...simCases, ...INITIAL_CASES])`. Because it lacks a `useEffect` watching the incoming `liveCases` prop, cases generated via the live simulation after the page mounts are **never rendered** on the Cases page until the component unmounts and remounts.
+- **`UploadModal` CSV Balance Fallback Glitch:** In `UploadModal.jsx` line 61:  
+  `newbalanceOrig: Number(r.newbalanceorig || r.newbalancedest || 0)`  
+  In JavaScript, `0 || r.newbalancedest` treats `0` as falsy! In fraud scenarios where the account balance is drained to zero (`newbalanceOrig = 0`), this fallback accidentally substitutes `newbalanceDest`, invalidating the ML model's inference! It should strictly use `r.newbalanceorig ?? 0`.
+
+### 3. Hardcoded / Mocked Data Islands
+- **`AnalyticsPage.jsx` Is 100% Static:** The monthly volume bar chart, transaction type donut chart, and performance metrics (e.g. `99.2% Detection Rate`, `0.3% FPR`) use hardcoded constants (`MONTHLY`, `TX_TYPES`, `FLAGGED`) rather than aggregating real data from the SQLite database.
+- **`TransactionRiskAnalysis.jsx` Hardcoded Fallbacks:** Contains static `BATCH_DATA` and `SUMMARY` objects. If the backend is temporarily unreachable, the frontend displays artificial mock transactions with fabricated detection signals (e.g. *"Extreme amount outlier (>6σ from mean)"*).
+
+### 4. ML Model Limitations & Explainability
+- **Black-Box Classification (No Explainability Layer):** The LightGBM model outputs a single probability score. Detection explanations (e.g., *"Extreme amount outlier"*, *"Rapid transaction velocity burst"*) are hardcoded or procedurally generated in Python rather than derived from feature attributions like **SHAP (SHapley Additive exPlanations)** or **TreeSHAP**.
+- **Static Decision Threshold:** The `0.90` threshold in `fraud_threshold.txt` is static. There is no dynamic threshold tuning slider or ROC/Precision-Recall curve calibration UI for compliance teams.
+
+### 5. UI / UX Glitches
+- **Dark Mode Readability Bug in `TransactionDetailDrawer.jsx`:** The detail drawer applies a dark background in dark mode via inline `<style>`, but its text elements have hardcoded light-theme classes (`text-[#0B1B3A]`, `text-[#52698F]`), resulting in dark text on a dark background.
+- **Unused Imports & Oxlint Warnings:** Oxlint reports 36 warnings across the codebase, including unused imports (`useRef`, `useState`, `SafetyBanner`, `TransactionRiskAnalysis`) and synchronous `setState` calls inside effects.
+
+### 6. Scalability & Security Deficits
+- **Client-Side Auth Only:** The login system stores `fg_auth = '1'` in `sessionStorage` with hardcoded credentials (`admin@fraudguard.io` / `demo1234`). The backend endpoints are completely unauthenticated—anyone with network access can trigger predictions, reset simulations, or manipulate case records.
+- **SQLite Concurrency Bottlenecks:** Under high simulation rates (50+ events/min) with multiple concurrent users, SQLite write locks can cause latency spikes despite WAL mode.
+
+---
+
+## 9. Prioritized Improvement Roadmap & Ideas
+
+Here are key enhancement vectors for upgrading FraudGuard to enterprise grade:
+
+### Track 1: Explainable AI (XAI) & Model Intelligence
+- **Integrate SHAP / TreeSHAP:** Return local feature importance scores for every prediction (e.g., *"+42% risk due to newbalanceOrig dropping to 0", "+18% risk due to amount exceeding customer baseline"*).
+- **Interactive Threshold Simulator:** Add a UI control in `/settings` or `/analytics` to simulate threshold shifts (e.g., lowering threshold from 0.90 to 0.75) and visualize projected impact on False Positives vs. False Negatives.
+- **Dual Model Support:** Add an unsupervised anomaly detection model (e.g., Isolation Forest or Autoencoder) alongside the LightGBM classifier to flag zero-day fraud patterns.
+
+### Track 2: Graph Analytics & Digital Artifact Correlator
+- **Activate Neo4j or Client-Side Graph:** Utilize the installed `neo4j-driver` or implement a lightweight canvas graph (using `Cytoscape.js` or `Graphology`) to visualize the web of fraud:
+  - Connect shared IP addresses, devices, recipient mule accounts, and transaction timestamps.
+  - Detect fraud rings and coordinated cash-out attacks visually.
+
+### Track 3: Data Integrity & Real-Time Sync Fixes
+- **Fix `UploadModal.jsx` Nullish Coalescing:** Replace `||` with `??` when extracting CSV balance numbers so `0` is preserved.
+- **Full Backend Persistence for Cases:** Connect `CasesPage.jsx` to `PATCH /api/cases/<case_id>/status`, and ensure `NewCaseModal.jsx` writes to both `transactions` and `cases` tables.
+- **Dynamic Analytics API:** Build a new endpoint `GET /api/analytics/summary` that computes live aggregates (monthly trends, payment type distributions, real detection metrics) from SQLite.
+
+### Track 4: Enterprise Security & Production Architecture
+- **JWT / Session Authentication:** Replace client `sessionStorage` mock with genuine HTTP-only cookie JWT auth, password hashing (`bcrypt`), and Role-Based Access Control (Admin, Lead Investigator, Auditor).
+- **Database Migration to PostgreSQL:** For production multi-analyst environments, migrate from SQLite to PostgreSQL with SQLAlchemy / Alembic migrations.
+- **Redis Event Broker:** For horizontal scaling across multiple Gunicorn workers, replace the in-memory `_subscribers` list with a Redis Pub/Sub backplane.
+
+### Track 5: Frontend Refactoring & Design Polish
+- **Dark Mode Drawer Fix:** Add proper `dark:text-slate-100` and `dark:text-slate-400` classes to `TransactionDetailDrawer.jsx`.
+- **Query Caching:** Introduce **TanStack Query (React Query)** to handle API caching, deduplication, optimistic updates, and background refetching cleanly.
+- **Lint Cleanup:** Resolve the 36 Oxlint warnings and eliminate dead imports.
+
+---
+
+## 10. Copy-Paste AI Prompt Template
+
+> **Instructions for the User:**  
+> Copy everything below this line and paste it directly into another AI (such as ChatGPT, Claude 3.7 Sonnet, Gemini Pro, or DeepSeek R1) along with this audit document to get instant, deep architectural solutions or specific implementation code.
+
+```markdown
+Hello! I have an AI-powered financial fraud detection application called "FraudGuard".
+Below is the complete technical architecture and code audit dossier for my project:
+
+[ATTACH OR PASTE THIS ENTIRE PROJECT_AUDIT_REPORT.MD FILE HERE]
+
+Based on this audit, please act as a Principal Full-Stack Engineer and AI Architect. 
+I want you to provide concrete, high-impact suggestions to take FraudGuard to the next level. Specifically:
+
+1. ARCHITECTURAL PRIORITIES: What are the top 3 highest-priority fixes or features you recommend implementing first, and why?
+2. AI EXPLAINABILITY (XAI): How should I implement SHAP / TreeSHAP in `backend/app.py` so that predictions return human-readable risk drivers to the frontend rather than black-box probabilities? Please provide code examples for both Flask and the React frontend.
+3. GRAPH ARTIFACT CORRELATOR: I have `neo4j-driver` in `package.json`. How should I design the graph schema (Accounts, Transactions, IPs, Devices) and visualize transaction correlation networks on the dashboard?
+4. DATABASE & PERSISTENCE FIXES: Provide the exact code adjustments needed to fix:
+   - Status updates in `CasesPage.jsx` persisting to SQLite.
+   - Synchronizing new live simulation cases in `CasesPage.jsx`.
+   - The CSV balance parsing bug in `UploadModal.jsx`.
+5. PRODUCTION ROADMAP: What steps should I take to make this codebase enterprise-ready (Authentication, PostgreSQL migration, Redis SSE Pub/Sub)?
+
+Please give detailed, actionable explanations with ready-to-use code snippets wherever possible!
+```
+

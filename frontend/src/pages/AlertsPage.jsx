@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Bell, AlertTriangle, CheckCircle, Info, Search, Check } from 'lucide-react';
 
 const ALL_ALERTS = [
-  { id: 'A001', icon: AlertTriangle, color: '#F04444', severity: 'High', title: 'Suspicious transaction TX-9842 detected', body: 'Wire transfer of $14,850 scored 0.96 — extreme amount outlier (>6σ from mean).', time: 'Yesterday, 10:24 AM', read: false },
-  { id: 'A002', icon: AlertTriangle, color: '#F04444', severity: 'High', title: 'TX-9831 flagged — velocity burst', body: 'Card payment velocity burst detected. Score 0.88 — flagged for immediate review.', time: 'Yesterday, 09:52 AM', read: false },
-  { id: 'A003', icon: AlertTriangle, color: '#D48B0A', severity: 'Medium', title: 'ACH transfer anomaly — TX-9810', body: 'Off-hours ACH spike scored 0.74. Analyst review recommended within 4h.', time: 'Yesterday, 08:30 AM', read: false },
-  { id: 'A004', icon: CheckCircle, color: '#18A96B', severity: 'Success', title: "Batch 'sept_tx_batch_04.csv' processed", body: '1,240 transactions scanned. 142 high-risk, 95 medium-risk, 1,003 cleared.', time: 'Yesterday, 09:41 AM', read: true },
+  { id: 'A001', icon: AlertTriangle, color: '#F04444', severity: 'High', title: 'Suspicious transaction TX-9842 detected', body: 'UPI P2P transfer of ₹48,500 scored 0.96 — AnyDesk screen-share malware probe intercepted.', time: 'Yesterday, 10:24 AM', read: false },
+  { id: 'A002', icon: AlertTriangle, color: '#F04444', severity: 'High', title: 'TX-9831 flagged — velocity burst', body: 'UPI P2M multi-retry failure burst detected. Score 0.88 — flagged for immediate review.', time: 'Yesterday, 09:52 AM', read: false },
+  { id: 'A003', icon: AlertTriangle, color: '#D48B0A', severity: 'Medium', title: 'Collect request anomaly — TX-9810', body: 'High-value collect request of ₹9,400 from unlinked beneficiary. Analyst review recommended within 4h.', time: 'Yesterday, 08:30 AM', read: false },
+  { id: 'A004', icon: CheckCircle, color: '#18A96B', severity: 'Success', title: "Batch 'upi_batch_04.csv' processed", body: '1,240 transactions scanned. 142 high-risk, 95 medium-risk, 1,003 cleared.', time: 'Yesterday, 09:41 AM', read: true },
   { id: 'A005', icon: Info, color: '#1769FF', severity: 'Info', title: 'Audit log for Batch #2026-09 updated', body: 'Compliance log generated and stored for regulatory review.', time: 'Yesterday, 11:20 PM', read: true },
   { id: 'A006', icon: AlertTriangle, color: '#D48B0A', severity: 'Medium', title: 'Amount anomaly flagged in TX-8841', body: 'Merchant category code mismatch detected — requires secondary review.', time: 'Yesterday, 06:14 PM', read: true },
   { id: 'A007', icon: CheckCircle, color: '#18A96B', severity: 'Success', title: 'Batch fraud summary report generated', body: 'Monthly report for September 2026 compiled and ready for download.', time: 'Yesterday, 01:03 PM', read: true },

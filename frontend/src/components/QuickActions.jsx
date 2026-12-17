@@ -8,7 +8,7 @@ import {
   Settings,
   ChevronRight,
   Zap,
-  Sparkles,
+  Cpu,
 } from 'lucide-react';
 
 const ACTIONS = [
@@ -133,14 +133,12 @@ export default function QuickActions({ onAction }) {
       {/* Pro-Tip / AI Engine Footer */}
       <div className="relative z-10 pt-2 border-t border-white/40 dark:border-white/10 flex items-center justify-between text-[11px] sm:text-[11.5px] text-[#58709A] dark:text-[#94A3B8]">
         <div className="flex items-center gap-1.5 truncate">
-          <Sparkles className="w-3.5 h-3.5 text-[#1769FF] dark:text-[#38BDF8] shrink-0" />
+          <Cpu className="w-3.5 h-3.5 text-[#1769FF] dark:text-[#38BDF8] shrink-0" />
           <span className="truncate">LightGBM ML Active</span>
         </div>
-        <div className="flex items-center gap-1 opacity-80 shrink-0">
-          <kbd className="px-1.5 py-0.5 rounded bg-white/60 dark:bg-white/10 border border-white/70 dark:border-white/15 text-[9.5px] sm:text-[10px] font-mono">
-            Ctrl K
-          </kbd>
-          <span className="hidden xs:inline">Search</span>
+        <div className="flex items-center gap-1.5 text-emerald-500 dark:text-emerald-400 font-semibold text-[10.5px] shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+          <span>Live Switch Stream</span>
         </div>
       </div>
     </div>

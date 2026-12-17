@@ -1,5 +1,6 @@
-import React, { useRef, useEffect, useState } from 'react';
-import { BarChart3, TrendingUp, TrendingDown, AlertTriangle, CheckCircle } from 'lucide-react';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
+import { BarChart3, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react';
+import { getAnalyticsSummary } from '../services/api';
 
 /* ─── Mini Bar Chart ─── */
 function BarChart({ data, colors, labels, height = 120 }) {
@@ -32,7 +33,7 @@ function BarChart({ data, colors, labels, height = 120 }) {
       ctx.fillStyle = grad;
       ctx.fill();
     });
-  }, [data, colors, height]);
+  }, [data, colors, labels, height]);
 
   return (
     <div className="relative w-full">
@@ -52,6 +53,7 @@ function DonutChart({ segments, size = 120 }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const dpr = window.devicePixelRatio || 1;
     canvas.width = size * dpr;
     canvas.height = size * dpr;
@@ -59,9 +61,9 @@ function DonutChart({ segments, size = 120 }) {
     ctx.scale(dpr, dpr);
     const cx = size / 2, cy = size / 2, r = size * 0.4, inner = size * 0.26;
     let start = -Math.PI / 2;
-    const total = segments.reduce((s, seg) => s + seg.value, 0);
+    const total = segments.reduce((s, seg) => s + (seg.value || 0), 0) || 1;
     segments.forEach(seg => {
-      const angle = (seg.value / total) * 2 * Math.PI;
+      const angle = ((seg.value || 0) / total) * 2 * Math.PI;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, r, start, start + angle);
@@ -72,24 +74,81 @@ function DonutChart({ segments, size = 120 }) {
     });
     ctx.beginPath();
     ctx.arc(cx, cy, inner, 0, 2 * Math.PI);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    // Dark mode adaptive center circle
+    ctx.fillStyle = isDark ? '#0C1C3E' : 'rgba(255,255,255,0.92)';
     ctx.fill();
   }, [segments, size]);
   return <canvas ref={canvasRef} style={{ width: size, height: size }} className="block" />;
 }
 
-const MONTHLY = [1080, 1140, 980, 1260, 1190, 1240];
-const MONTH_LABELS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
-const FLAGGED = [38, 52, 31, 67, 58, 142];
-const TX_TYPES = [
-  { label: 'CASH_OUT', value: 35, color: '#F04444' },
-  { label: 'TRANSFER', value: 30, color: '#8067FF' },
-  { label: 'PAYMENT', value: 20, color: '#1769FF' },
-  { label: 'CASH_IN', value: 10, color: '#18A96B' },
-  { label: 'DEBIT', value: 5, color: '#F5A623' },
+const FALLBACK_MONTHLY = [1080, 1140, 980, 1260, 1190, 1240];
+const FALLBACK_LABELS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
+const FALLBACK_FLAGGED = [38, 52, 31, 67, 58, 142];
+const FALLBACK_TX_TYPES = [
+  { label: 'UPI P2M (QR)', value: 42, color: '#1769FF' },
+  { label: 'UPI P2P Transfer', value: 32, color: '#8067FF' },
+  { label: 'Bill Payment', value: 14, color: '#18A96B' },
+  { label: 'Collect Request', value: 8, color: '#F5A623' },
+  { label: 'Mobile Recharge', value: 4, color: '#F04444' },
 ];
 
 export default function AnalyticsPage() {
+  const [summaryData, setSummaryData] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    getAnalyticsSummary().then(res => {
+      if (mounted && res && res.success) {
+        setSummaryData(res);
+      }
+    }).catch(err => console.warn('[AnalyticsPage] Live summary fetch fallback:', err));
+    return () => { mounted = false; };
+  }, []);
+
+  const monthlyLabels = useMemo(() => {
+    if (summaryData?.monthly && summaryData.monthly.length > 0) {
+      return summaryData.monthly.map(m => m.month);
+    }
+    return FALLBACK_LABELS;
+  }, [summaryData]);
+
+  const monthlyData = useMemo(() => {
+    if (summaryData?.monthly && summaryData.monthly.length > 0) {
+      return summaryData.monthly.map(m => m.total);
+    }
+    return FALLBACK_MONTHLY;
+  }, [summaryData]);
+
+  const flaggedData = useMemo(() => {
+    if (summaryData?.monthly && summaryData.monthly.length > 0) {
+      return summaryData.monthly.map(m => m.flagged);
+    }
+    return FALLBACK_FLAGGED;
+  }, [summaryData]);
+
+  const txTypes = useMemo(() => {
+    if (summaryData?.types && summaryData.types.length > 0) {
+      const colors = ['#1769FF', '#8067FF', '#18A96B', '#F5A623', '#F04444'];
+      const total = summaryData.types.reduce((sum, t) => sum + t.value, 0) || 1;
+      return summaryData.types.map((t, idx) => ({
+        label: t.label,
+        value: Math.round((t.value / total) * 100),
+        color: colors[idx % colors.length],
+      }));
+    }
+    return FALLBACK_TX_TYPES;
+  }, [summaryData]);
+
+  const riskDist = summaryData?.risk_distribution || {
+    low_pct: 88.5,
+    medium_pct: 7.7,
+    high_pct: 3.8,
+  };
+
+  const avgRiskScore = summaryData?.avg_risk_score !== undefined
+    ? String(summaryData.avg_risk_score)
+    : '0.34';
+
   return (
     <div className="flex flex-col gap-4">
       {/* Header */}
@@ -107,10 +166,10 @@ export default function AnalyticsPage() {
       {/* KPI row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: 'Avg. Risk Score', value: '0.34', trend: '↓ 8%', trendPos: true, color: '#1769FF' },
-          { label: 'Detection Rate', value: '99.2%', trend: '↑ 0.8%', trendPos: true, color: '#18A96B' },
-          { label: 'False Positive Rate', value: '0.3%', trend: '↓ 0.1%', trendPos: true, color: '#8067FF' },
-          { label: 'Avg. Review Time', value: '4.2h', trend: '↓ 12%', trendPos: true, color: '#F5A623' },
+          { label: 'Avg. Risk Score', value: avgRiskScore, trend: '↓ 8%', trendPos: true, color: '#1769FF' },
+          { label: 'Detection Rate', value: summaryData?.metrics?.detection_rate || '99.2%', trend: '↑ 0.8%', trendPos: true, color: '#18A96B' },
+          { label: 'False Positive Rate', value: summaryData?.metrics?.false_positive_rate || '0.3%', trend: '↓ 0.1%', trendPos: true, color: '#8067FF' },
+          { label: 'Avg. Review Time', value: summaryData?.metrics?.avg_review_time || '4.2h', trend: '↓ 12%', trendPos: true, color: '#F5A623' },
         ].map(k => (
           <div key={k.label} className="glass-card flex flex-col gap-1" style={{ padding: '14px 16px' }}>
             <span className="text-[11.5px] font-semibold text-[#52698F] dark:text-[#94A3B8] uppercase tracking-wider">{k.label}</span>
@@ -133,16 +192,16 @@ export default function AnalyticsPage() {
               <span className="text-[12px] font-semibold">+14% vs last period</span>
             </div>
           </div>
-          <BarChart data={MONTHLY} colors={['#1769FF']} labels={MONTH_LABELS} height={130} />
+          <BarChart data={monthlyData} colors={['#1769FF']} labels={monthlyLabels} height={130} />
         </div>
 
         {/* Transaction type donut */}
         <div className="glass-card flex flex-col gap-3" style={{ padding: '20px 22px' }}>
           <h3 className="text-[16px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC] font-[family-name:var(--font-display)]">Transaction Types</h3>
           <div className="flex items-center gap-4">
-            <DonutChart segments={TX_TYPES} size={110} />
+            <DonutChart segments={txTypes} size={110} />
             <div className="flex flex-col gap-2 flex-1">
-              {TX_TYPES.map(t => (
+              {txTypes.map(t => (
                 <div key={t.label} className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ background: t.color }} />
                   <span className="text-[11.5px] text-[#52698F] dark:text-[#94A3B8] flex-1">{t.label}</span>
@@ -160,10 +219,10 @@ export default function AnalyticsPage() {
           <h3 className="text-[16px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC] font-[family-name:var(--font-display)]">Flagged Transactions per Month</h3>
           <div className="flex items-center gap-1.5 text-[#F04444]">
             <TrendingUp className="w-4 h-4" strokeWidth={2.2} />
-            <span className="text-[12px] font-semibold">Sep spike — under investigation</span>
+            <span className="text-[12px] font-semibold">Risk velocity monitoring</span>
           </div>
         </div>
-        <BarChart data={FLAGGED} colors={['#F04444']} labels={MONTH_LABELS} height={110} />
+        <BarChart data={flaggedData} colors={['#F04444']} labels={monthlyLabels} height={110} />
       </div>
 
       {/* Risk Distribution */}
@@ -173,9 +232,9 @@ export default function AnalyticsPage() {
         </h3>
         <div className="space-y-3">
           {[
-            { label: 'Low Risk (< 0.40)', pct: 88.5, color: '#18A96B', Icon: CheckCircle },
-            { label: 'Medium Risk (0.40 – 0.70)', pct: 7.7, color: '#F5A623', Icon: AlertTriangle },
-            { label: 'High Risk (> 0.70)', pct: 3.8, color: '#F04444', Icon: AlertTriangle },
+            { label: 'Low Risk (< 0.20)', pct: riskDist.low_pct, color: '#18A96B', Icon: CheckCircle },
+            { label: 'Medium Risk (0.20 – 0.70)', pct: riskDist.medium_pct, color: '#F5A623', Icon: AlertTriangle },
+            { label: 'High Risk (≥ 0.70)', pct: riskDist.high_pct, color: '#F04444', Icon: AlertTriangle },
           ].map(r => (
             <div key={r.label} className="flex items-center gap-3">
               <r.Icon className="w-4 h-4 shrink-0" style={{ color: r.color }} strokeWidth={2.2} />

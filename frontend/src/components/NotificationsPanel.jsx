@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, AlertTriangle, CheckCircle, Info, Bell, Zap, Check } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { X, AlertTriangle, CheckCircle, Info, Bell, Zap } from 'lucide-react';
 
 const SEV_ICON = {
   High:    AlertTriangle,
@@ -21,7 +21,7 @@ const STATIC_NOTIFICATIONS = [
     icon: AlertTriangle,
     color: '#F04444',
     title: 'High-risk transaction detected',
-    body: 'TX-9842 scored 0.96 — Wire transfer flagged for review.',
+    body: 'TX-9842 scored 0.96 — UPI P2P transfer flagged for review.',
     time: 'Yesterday, 10:24 AM',
     unread: true,
   },
@@ -39,7 +39,7 @@ const STATIC_NOTIFICATIONS = [
     icon: Info,
     color: '#1769FF',
     title: 'Model accuracy updated',
-    body: 'LightGBM model validation score on record.',
+    body: 'Dual-Ensemble LightGBM + XGBoost validation score on record.',
     time: 'Yesterday, 11:20 PM',
     unread: false,
   },
@@ -124,10 +124,10 @@ export default function NotificationsPanel({ isOpen, onClose, liveAlerts = null,
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/60 dark:border-white/10">
           <div className="flex items-center gap-2.5">
             <Bell className="w-5 h-5 text-[#1769FF]" strokeWidth={2} />
-            <h2 className="text-[18px] font-bold text-[#0B1B3A] font-[family-name:var(--font-display)]">
+            <h2 className="text-[18px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC] font-[family-name:var(--font-display)]">
               Notifications
             </h2>
             {unreadCount > 0 && (
@@ -147,10 +147,10 @@ export default function NotificationsPanel({ isOpen, onClose, liveAlerts = null,
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/60 border border-white/70 flex items-center justify-center hover:bg-white/90 transition-all cursor-pointer"
+            className="w-9 h-9 rounded-full bg-white/60 dark:bg-white/10 border border-white/70 dark:border-white/15 flex items-center justify-center hover:bg-white/90 dark:hover:bg-white/20 transition-all cursor-pointer"
             aria-label="Close notifications"
           >
-            <X className="w-4 h-4 text-[#475569]" />
+            <X className="w-4 h-4 text-[#475569] dark:text-[#CBD5E1]" />
           </button>
         </div>
 
@@ -195,7 +195,7 @@ export default function NotificationsPanel({ isOpen, onClose, liveAlerts = null,
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-white/60">
+        <div className="px-6 py-4 border-t border-white/60 dark:border-white/10">
           <button
             onClick={handleMarkAll}
             disabled={unreadCount === 0}

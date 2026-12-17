@@ -12,11 +12,11 @@ const TOUR_STEPS = [
     icon: '🛡️',
   },
   {
-    id: 'sidebar',
-    title: 'Navigation Sidebar',
-    description: 'Use the sidebar to navigate between sections: Dashboard, Transactions, Cases, Analytics, Alerts, and Settings. You can also toggle Light/Dark mode and relaunch this guided tour anytime.',
-    position: 'right',
-    selector: 'aside.app-sidebar',
+    id: 'navbar',
+    title: 'Top Command Navigation',
+    description: 'Use the floating top navigation bar to switch between Dashboard, Transactions, Cases, Analytics, Alerts, and Settings. You can also trigger global search, switch dark/light mode, and start cases instantly.',
+    position: 'bottom',
+    selector: '.app-navbar',
     icon: '🗂️',
   },
   {
@@ -106,7 +106,9 @@ function getElementInfo(selector) {
         const rect = el.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) return { rect, el };
       }
-    } catch (_) {}
+    } catch {
+      // Ignore invalid tour target selector
+    }
   }
   return null;
 }

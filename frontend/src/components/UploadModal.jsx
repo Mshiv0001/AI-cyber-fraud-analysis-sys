@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { X, Upload, FileSpreadsheet, AlertCircle, CheckCircle, Loader2, Download } from 'lucide-react';
 import { predictBatch } from '../services/api';
+import NativeDialog from './NativeDialog';
 
 function parseCSV(text) {
   const lines = text.trim().split('\n');
@@ -51,21 +52,38 @@ export default function UploadModal({ isOpen, onClose, onComplete, onToast }) {
       return;
     }
 
-    // Map CSV columns to model features
+    // Map CSV columns to UPI model features (supporting rich UPI & legacy PaySim)
     const payload = rows.slice(0, 200).map(r => {
-      const type = (r.type || 'TRANSFER').toUpperCase();
+      const rawAmt = r.amount || r['amount (inr)'] || r.amount_inr || '0';
+      const cleanAmt = Number(String(rawAmt).replace(/[^0-9.]/g, '') || 0);
+
+      const oldOrg = Number(r.oldbalanceorg || r.oldbalanceorig || 25000);
+      const newOrg = r.newbalanceorig !== undefined && r.newbalanceorig !== ''
+        ? Number(r.newbalanceorig)
+        : Math.max(0, oldOrg - cleanAmt);
+
       return {
-        step: Number(r.step || 1),
-        amount: Number(r.amount || 0),
-        oldbalanceOrg: Number(r.oldbalanceorg || r.oldbalanceorig || 0),
-        newbalanceOrig: Number(r.newbalanceorig || r.newbalancedest || 0),
-        oldbalanceDest: Number(r.oldbalancedest || 0),
-        newbalanceDest: Number(r.newbalancedest || 0),
-        type_CASH_IN: type === 'CASH_IN' ? 1 : 0,
-        type_CASH_OUT: type === 'CASH_OUT' ? 1 : 0,
-        type_DEBIT: type === 'DEBIT' ? 1 : 0,
-        type_PAYMENT: type === 'PAYMENT' ? 1 : 0,
-        type_TRANSFER: type === 'TRANSFER' ? 1 : 0,
+        amount: cleanAmt,
+        transaction_type: r.transaction_type || r.type || 'P2M',
+        type: r.transaction_type || r.type || 'P2M',
+        sender_bank: r.sender_bank || r.bank || 'SBI',
+        receiver_bank: r.receiver_bank || 'SBI',
+        merchant_category: r.merchant_category || r.category || 'Other',
+        hour: r.hour !== undefined ? Number(r.hour) : (r.step ? Number(r.step) % 24 : 14),
+        state: r.state || 'Maharashtra',
+        device_type: r.device_type || 'Android',
+        network_type: r.network_type || '4G',
+        sender_age_group: r.sender_age_group || '26-35',
+        receiver_age_group: r.receiver_age_group || '26-35',
+        oldbalanceOrg: oldOrg,
+        newbalanceOrig: newOrg,
+        oldbalanceDest: Number(r.oldbalancedest || 5000),
+        newbalanceDest: Number(r.newbalancedest || 10000),
+        remote_access_flag: Number(r.remote_access_flag || 0),
+        mule_account_link: Number(r.mule_account_link || 0),
+        failed_attempts: Number(r.failed_attempts || 0),
+        ip_risk_score: Number(r.ip_risk_score || 15),
+        velocity_10min: Number(r.velocity_10min || 1),
       };
     });
 
@@ -79,32 +97,34 @@ export default function UploadModal({ isOpen, onClose, onComplete, onToast }) {
     }
 
     const preds = res.data.predictions || res.data.results || [];
-    const high = preds.filter(p => (p.fraud_probability ?? 0) > 0.7).length;
-    const medium = preds.filter(p => (p.fraud_probability ?? 0) >= 0.4 && (p.fraud_probability ?? 0) <= 0.7).length;
-    const low = preds.filter(p => (p.fraud_probability ?? 0) < 0.4).length;
+    const high = preds.filter(p => (p.fraud_probability ?? 0) >= 0.70 || p.status === 'FRAUD').length;
+    const medium = preds.filter(p => (p.fraud_probability ?? 0) >= 0.20 && (p.fraud_probability ?? 0) < 0.70).length;
+    const low = preds.filter(p => (p.fraud_probability ?? 0) < 0.20).length;
 
     setResults({ total: preds.length, high, medium, low, predictions: preds });
     setStatus('done');
-    onToast?.(`Batch of ${preds.length} records processed — ${high} high-risk flagged`);
+    onToast?.(`Batch of ${preds.length} records processed — ${high} high/critical flagged`);
     onComplete?.(preds);
   };
 
   return (
-    <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1B3A]/30 backdrop-blur-[3px]"
-        onMouseDown={onClose}>
-        <div
-          className="glass-card-strong w-full max-w-[520px] flex flex-col relative"
-          style={{ padding: '28px 28px', maxHeight: '90vh', overflowY: 'auto' }}
-          onMouseDown={e => e.stopPropagation()}
-        >
+    <NativeDialog isOpen={isOpen} onClose={onClose} label="Batch CSV Upload" className="w-full max-w-[540px]">
+      <div
+        className="glass-card-strong w-full max-w-[540px] flex flex-col relative"
+        style={{ padding: '28px 28px', maxHeight: '90vh', overflowY: 'auto' }}
+      >
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2.5">
               <FileSpreadsheet className="w-5 h-5 text-[#18A96B]" strokeWidth={2.2} />
-              <h2 className="text-[18px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC] font-[family-name:var(--font-display)]">
-                Upload Batch Data
-              </h2>
+              <div>
+                <h2 className="text-[18px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC] font-[family-name:var(--font-display)]">
+                  Upload Batch Data
+                </h2>
+                <p className="text-[12px] text-[#58709A] dark:text-[#94A3B8]">
+                  Dual-Ensemble UPI Fraud Batch Inference
+                </p>
+              </div>
             </div>
             <button onClick={() => { reset(); onClose(); }} className="w-8 h-8 rounded-full bg-white/60 border border-white/70 flex items-center justify-center hover:bg-white/90 transition-all cursor-pointer">
               <X className="w-4 h-4 text-[#475569]" />
@@ -126,8 +146,8 @@ export default function UploadModal({ isOpen, onClose, onComplete, onToast }) {
                   <Upload className="w-6 h-6 text-[#1769FF]" strokeWidth={2} />
                 </div>
                 <div className="text-center">
-                  <p className="text-[14px] font-semibold text-[#0B1B3A] dark:text-[#F8FAFC]">Drag & drop your CSV here</p>
-                  <p className="text-[12px] text-[#58709A] mt-1">or click to browse · max 200 rows processed</p>
+                  <p className="text-[14px] font-semibold text-[#0B1B3A] dark:text-[#F8FAFC]">Drag & drop your UPI transactions CSV</p>
+                  <p className="text-[12px] text-[#58709A] mt-1">or click to browse · up to 200 rows evaluated</p>
                 </div>
               </div>
 
@@ -146,9 +166,9 @@ export default function UploadModal({ isOpen, onClose, onComplete, onToast }) {
                 </div>
               )}
 
-              <div className="mt-3 glass-inset rounded-xl p-3 text-[12px] text-[#52698F] flex items-center justify-between gap-2">
-                <div>
-                  <strong className="text-[#1769FF]">Expected columns:</strong> step, type, amount, oldbalanceOrg, newbalanceOrig, oldbalanceDest, newbalanceDest
+              <div className="mt-3 glass-inset rounded-xl p-3 text-[12px] text-[#52698F] dark:text-[#94A3B8] flex items-center justify-between gap-2">
+                <div className="truncate">
+                  <strong className="text-[#1769FF]">Supported columns:</strong> amount, transaction_type, sender_bank, receiver_bank, merchant_category, hour, state
                 </div>
                 <a
                   href="/sample_transactions.csv"
@@ -176,9 +196,9 @@ export default function UploadModal({ isOpen, onClose, onComplete, onToast }) {
             <div className="flex flex-col items-center gap-4 py-8">
               <Loader2 className="w-10 h-10 text-[#1769FF] animate-spin" strokeWidth={2} />
               <p className="text-[14px] font-semibold text-[#0B1B3A] dark:text-[#F8FAFC]">
-                {status === 'parsing' ? 'Parsing CSV…' : 'Running ML predictions…'}
+                {status === 'parsing' ? 'Parsing CSV…' : 'Running UPI Ensemble Predictions…'}
               </p>
-              <p className="text-[12px] text-[#58709A]">This may take a moment for large batches</p>
+              <p className="text-[12px] text-[#58709A]">Evaluating LightGBM + XGBoost + Transfer Learning Stack</p>
             </div>
           )}
 
@@ -187,18 +207,18 @@ export default function UploadModal({ isOpen, onClose, onComplete, onToast }) {
               <div className="flex items-center gap-2.5">
                 <CheckCircle className="w-5 h-5 text-[#18A96B]" strokeWidth={2.2} />
                 <p className="text-[15px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC]">
-                  Batch complete — {results.total} records processed
+                  Batch complete — {results.total} transactions analyzed
                 </p>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: 'High Risk', count: results.high, color: '#F04444' },
-                  { label: 'Medium', count: results.medium, color: '#D48B0A' },
-                  { label: 'Cleared', count: results.low, color: '#18A96B' },
+                  { label: 'High / Critical', count: results.high, color: '#F04444' },
+                  { label: 'Medium (2FA)', count: results.medium, color: '#D48B0A' },
+                  { label: 'Auto-Approved', count: results.low, color: '#18A96B' },
                 ].map(r => (
                   <div key={r.label} className="glass-card flex flex-col items-center py-3 gap-1">
                     <span className="text-[22px] font-bold tabular-nums font-[family-name:var(--font-display)]" style={{ color: r.color }}>{r.count}</span>
-                    <span className="text-[11.5px] text-[#58709A]">{r.label}</span>
+                    <span className="text-[11.5px] text-[#58709A] dark:text-[#94A3B8]">{r.label}</span>
                   </div>
                 ))}
               </div>
@@ -222,7 +242,6 @@ export default function UploadModal({ isOpen, onClose, onComplete, onToast }) {
             </div>
           )}
         </div>
-      </div>
-    </>
+      </NativeDialog>
   );
 }

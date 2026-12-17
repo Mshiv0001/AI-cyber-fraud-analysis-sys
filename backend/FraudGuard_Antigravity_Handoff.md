@@ -4,16 +4,19 @@
 FraudGuard is a React + Flask fraud detection application. The frontend UI is complete visually. The next task is connecting the existing React UI to the working Flask API and saved LightGBM model.
 
 ## Workspace
-`C:\Users\mshiv\my-new-app`
+`D:\FraudGuard 2.0`
 
 Structure:
 ```text
-my-new-app/
+FraudGuard 2.0/
 ├── backend/
 │   ├── app.py
+│   └── requirements.txt
+├── ml_model/
 │   ├── fraud_model_temporal.pkl
 │   ├── fraud_threshold.txt
-│   └── requirements.txt
+│   ├── test_transactions.csv
+│   └── evaluate_model.py
 └── frontend/
     ├── src/
     │   ├── components/
@@ -47,7 +50,7 @@ Backend runs at `http://localhost:5000`.
 }
 ```
 
-The saved model is `backend/fraud_model_temporal.pkl`.
+The saved model is `ml_model/fraud_model_temporal.pkl`.
 The saved threshold is `0.9`.
 
 Model:

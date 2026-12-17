@@ -5,13 +5,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowRight,
-  Filter,
   Download,
-  AlertTriangle,
-  CheckCircle2,
-  AlertCircle,
   FileSpreadsheet,
-  ArrowUpDown,
   Search,
 } from 'lucide-react';
 import { formatTransactionTime, useTimeTicker } from '../utils/formatTime';
@@ -26,130 +21,123 @@ export const BATCH_DATA = [
   {
     id: 'TX-9842',
     timestamp: 'Yesterday, 10:24 AM',
-    amount: '$14,850.00',
-    type: 'Wire Transfer',
+    amount: '₹48,500.00',
+    type: 'UPI (P2P)',
     score: 0.96,
     risk: 'high',
-    signal: 'Extreme amount outlier (>6σ from mean)',
+    signal: 'CRITICAL: Screen-sharing malware (AnyDesk) intercepted with nocturnal drain',
     status: 'Flagged',
   },
   {
     id: 'TX-9831',
     timestamp: 'Yesterday, 09:52 AM',
-    amount: '$6,200.00',
-    type: 'Card Payment',
+    amount: '₹6,200.00',
+    type: 'UPI (P2M)',
     score: 0.88,
     risk: 'high',
-    signal: 'Rapid transaction velocity burst',
+    signal: 'HIGH RISK: Multi-retry failure burst with high IP risk score',
     status: 'Flagged',
   },
   {
     id: 'TX-9810',
     timestamp: 'Yesterday, 08:30 AM',
-    amount: '$9,400.00',
-    type: 'ACH Transfer',
-    score: 0.81,
-    risk: 'high',
-    signal: 'Off-hours international routing',
+    amount: '₹9,400.00',
+    type: 'UPI (Collect)',
+    score: 0.64,
+    risk: 'medium',
+    signal: 'MEDIUM RISK: High-value collect request from unlinked beneficiary VPA',
     status: 'Flagged',
   },
   {
     id: 'TX-9799',
     timestamp: 'Yesterday, 07:14 AM',
-    amount: '$1,250.00',
-    type: 'Card Payment',
-    score: 0.54,
+    amount: '₹1,250.00',
+    type: 'UPI (Bill Pay)',
+    score: 0.18,
     risk: 'medium',
-    signal: 'New merchant terminal location',
+    signal: 'MEDIUM RISK: Off-hours bill payment requiring biometric challenge',
     status: 'Flagged',
   },
   {
     id: 'TX-9788',
     timestamp: 'Yesterday, 06:45 AM',
-    amount: '$890.00',
-    type: 'P2P Transfer',
-    score: 0.42,
-    risk: 'medium',
-    signal: 'Dormant account first activity in 180d',
+    amount: '₹32,000.00',
+    type: 'UPI (P2P)',
+    score: 0.015,
+    risk: 'low',
+    signal: 'LOW RISK: Benign daytime balance liquidation (rent) with clean telemetry',
     status: 'Cleared',
   },
   {
     id: 'TX-9777',
     timestamp: 'Yesterday, 06:12 AM',
-    amount: '$340.00',
-    type: 'Card Payment',
-    score: 0.12,
+    amount: '₹340.00',
+    type: 'UPI (QR Scan)',
+    score: 0.002,
     risk: 'low',
-    signal: 'Standard domestic POS clearance',
+    signal: 'LOW RISK: Standard domestic QR checkout at registered grocery merchant',
     status: 'Cleared',
   },
   {
     id: 'TX-9765',
     timestamp: 'Yesterday, 05:55 AM',
-    amount: '$4,100.00',
-    type: 'Wire Transfer',
-    score: 0.72,
-    risk: 'medium',
-    signal: 'High-value threshold check',
+    amount: '₹98,500.00',
+    type: 'UPI (P2P)',
+    score: 0.98,
+    risk: 'high',
+    signal: 'CRITICAL: Nocturnal account drainage targeting senior citizen',
     status: 'Flagged',
   },
   {
     id: 'TX-9754',
     timestamp: 'Yesterday, 05:30 AM',
-    amount: '$75.00',
-    type: 'Card Payment',
-    score: 0.04,
+    amount: '₹75.00',
+    type: 'UPI (QR Scan)',
+    score: 0.001,
     risk: 'low',
-    signal: 'Recurring subscription verify',
+    signal: 'LOW RISK: Micro-payment tea/transit QR verified with zero friction',
     status: 'Cleared',
   },
   {
     id: 'TX-9743',
     timestamp: 'Yesterday, 04:48 AM',
-    amount: '$18,500.00',
-    type: 'Wire Transfer',
+    amount: '₹75,000.00',
+    type: 'UPI (P2P)',
     score: 0.94,
     risk: 'high',
-    signal: 'Cross-border wire to flagged jurisdiction',
+    signal: 'CRITICAL: Interbank corridor anomaly linked to suspected mule laundering ring',
     status: 'Flagged',
   },
   {
     id: 'TX-9732',
     timestamp: 'Yesterday, 04:15 AM',
-    amount: '$210.00',
-    type: 'Card Payment',
-    score: 0.08,
+    amount: '₹210.00',
+    type: 'UPI (QR Scan)',
+    score: 0.004,
     risk: 'low',
-    signal: 'Standard contactless payment',
+    signal: 'LOW RISK: Standard merchant contactless QR scan',
     status: 'Cleared',
   },
   {
     id: 'TX-9721',
     timestamp: 'Yesterday, 03:40 AM',
-    amount: '$5,800.00',
-    type: 'Card Payment',
-    score: 0.79,
+    amount: '₹12,400.00',
+    type: 'UPI (P2P)',
+    score: 0.82,
     risk: 'high',
-    signal: 'Card not present multi-retry surge',
+    signal: 'HIGH RISK: Rapid multi-hop smurfing burst across 10-minute window',
     status: 'Flagged',
   },
   {
     id: 'TX-9710',
     timestamp: 'Yesterday, 03:05 AM',
-    amount: '$95.00',
-    type: 'ACH Transfer',
-    score: 0.06,
+    amount: '₹450.00',
+    type: 'UPI (Bill Pay)',
+    score: 0.008,
     risk: 'low',
-    signal: 'Scheduled utility bill payment',
+    signal: 'LOW RISK: Scheduled utility bill auto-clearance',
     status: 'Cleared',
   },
-];
-
-const SUMMARY = [
-  { color: '#1875FF', metric: '1,240', label: 'Batch Records' },
-  { color: '#F04444', metric: '142', label: 'High Risk Flags' },
-  { color: '#18A96B', metric: '99.2%', label: 'Model Confidence' },
-  { color: '#8067FF', metric: '$184.2K', label: 'Flagged Volume' },
 ];
 
 function exportCSV(data, currentTime = new Date()) {
@@ -181,7 +169,6 @@ export default function TransactionRiskAnalysis({
   compact = false,
   pageSize,
   onViewAll,
-  showPagination,
 }) {
   const [filter, setFilter] = useState('all');
   const [localSearch, setLocalSearch] = useState('');
@@ -226,6 +213,30 @@ export default function TransactionRiskAnalysis({
 
   const effectivePageSize = pageSize || (compact ? 6 : 10);
   const totalPages = Math.max(1, Math.ceil(filteredData.length / effectivePageSize));
+
+  // Dynamic Risk Spectrum & Metrics derived directly from active transactions
+  const totalCount = Math.max(1, activeData.length);
+  const highCount = activeData.filter(t => t.risk === 'high' || (t.score !== undefined && t.score >= 0.7)).length;
+  const mediumCount = activeData.filter(t => t.risk === 'medium' || (t.score !== undefined && t.score >= 0.2 && t.score < 0.7)).length;
+  const lowCount = Math.max(0, totalCount - highCount - mediumCount);
+
+  const lowPct = ((lowCount / totalCount) * 100).toFixed(1);
+  const medPct = ((mediumCount / totalCount) * 100).toFixed(1);
+  const highPct = ((highCount / totalCount) * 100).toFixed(1);
+
+  const flaggedSum = activeData
+    .filter(t => t.risk === 'high' || (t.score !== undefined && t.score >= 0.7))
+    .reduce((acc, t) => acc + (parseFloat(String(t.amount || 0).replace(/[^0-9.]/g, '')) || 0), 0);
+  const formattedFlaggedVol = flaggedSum >= 100000
+    ? `₹${(flaggedSum / 100000).toFixed(2)}L`
+    : `₹${flaggedSum.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+  const dynamicSummary = [
+    { color: '#1875FF', metric: activeData.length.toLocaleString('en-IN'), label: 'Scanned Records' },
+    { color: '#F04444', metric: highCount.toLocaleString('en-IN'), label: 'High Risk Flags' },
+    { color: '#18A96B', metric: '99.4%', label: 'Ensemble AUC' },
+    { color: '#8067FF', metric: formattedFlaggedVol, label: 'Flagged Volume' },
+  ];
 
   // Reset page when filter or search changes
   React.useEffect(() => {
@@ -363,13 +374,13 @@ export default function TransactionRiskAnalysis({
         {/* Model Risk Distribution Visual Bar */}
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between text-[11.5px] text-[#64748B] dark:text-[#94A3B8]">
-            <span>Batch Risk Spectrum: <strong>88.5% Low</strong> • <strong>7.7% Medium</strong> • <strong>3.8% High/Critical</strong></span>
-            <span className="font-semibold text-[#1875FF]">ML Model v2.4</span>
+            <span>Active Risk Spectrum: <strong>{lowPct}% Low</strong> • <strong>{medPct}% Medium</strong> • <strong>{highPct}% High/Critical</strong></span>
+            <span className="font-semibold text-[#1875FF]">Ensemble v2.4</span>
           </div>
           <div className="w-full h-2 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800">
-            <div style={{ width: '88.5%' }} className="h-full bg-[#18A96B]" title="Low Risk: 88.5%" />
-            <div style={{ width: '7.7%' }} className="h-full bg-[#F5A623]" title="Medium Risk: 7.7%" />
-            <div style={{ width: '3.8%' }} className="h-full bg-[#F04444]" title="High Risk: 3.8%" />
+            <div style={{ width: `${lowPct}%` }} className="h-full bg-[#18A96B]" title={`Low Risk: ${lowPct}%`} />
+            <div style={{ width: `${medPct}%` }} className="h-full bg-[#F5A623]" title={`Medium Risk: ${medPct}%`} />
+            <div style={{ width: `${highPct}%` }} className="h-full bg-[#F04444]" title={`High Risk: ${highPct}%`} />
           </div>
         </div>
       </div>
@@ -396,7 +407,7 @@ export default function TransactionRiskAnalysis({
                     No transactions match your search filter.
                   </p>
                   <p className="text-[12px] mt-1 text-[#64748B] dark:text-[#94A3B8]">
-                    Try searching by TX ID, amount, type (Wire, Card, ACH), or clear your filter.
+                    Try searching by TX ID, amount, or UPI type (P2P, P2M, Collect, Bill Pay).
                   </p>
                   <button
                     onClick={() => {
@@ -524,7 +535,7 @@ export default function TransactionRiskAnalysis({
       {/* ---- Bottom Summary Strip (Only on full Transactions page) ---- */}
       {!compact && (
         <div className="mx-3 mt-3 mb-4 glass-inset grid grid-cols-2 sm:mx-6 sm:grid-cols-4 sm:h-[76px] rounded-xl">
-          {SUMMARY.map((item, i) => (
+          {dynamicSummary.map((item, i) => (
             <div
               key={item.label}
               className={`flex flex-col items-center justify-center py-2 sm:py-0 ${

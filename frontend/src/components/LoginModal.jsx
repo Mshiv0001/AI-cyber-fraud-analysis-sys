@@ -273,13 +273,6 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
             </div>
           </form>
         </div>
-
-        {/* Modal Footer */}
-        <div className="relative z-10 pt-3 border-t border-slate-200/60 dark:border-white/10 text-center">
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Protected by TLS 1.3 Encryption • SOC-2 Type II Certified Switch
-          </p>
-        </div>
       </div>
     </NativeDialog>
   );

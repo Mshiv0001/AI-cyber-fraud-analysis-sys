@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 
 import TopBar from './components/TopBar';
@@ -439,15 +440,56 @@ export default function App() {
   const [liveCases, setLiveCases] = useState([]);
   const [liveAlerts, setLiveAlerts] = useState([]);
 
-  // ── Theme effect ───────────────────────────────────────────────────────────
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    if (theme === 'dark') {
+  // ── Theme effect & synchronized circular View Transition ─────────────────
+  const applyThemeToDom = useCallback((nextTheme) => {
+    document.documentElement.dataset.theme = nextTheme;
+    if (nextTheme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  }, [theme]);
+  }, []);
+
+  useEffect(() => {
+    applyThemeToDom(theme);
+  }, [theme, applyThemeToDom]);
+
+  const handleThemeChange = useCallback((nextTheme, origin) => {
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || prefersReducedMotion || !origin) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const { x, y } = origin;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        setTheme(nextTheme);
+      });
+      applyThemeToDom(nextTheme);
+    });
+
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 680,
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        }
+      );
+    });
+  }, [applyThemeToDom]);
 
   // ── Toast auto-clear ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -769,7 +811,7 @@ export default function App() {
             isLoggedIn={isLoggedIn}
             onLoginSuccess={handleLoginSuccess}
             theme={theme}
-            onThemeChange={setTheme}
+            onThemeChange={handleThemeChange}
             transactions={transactions}
             onCaseCreated={handleCaseCreated}
             onStatusChange={handleStatusChange}

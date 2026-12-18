@@ -15,16 +15,6 @@ export default function FluidBackground() {
       {/* Base Dark/Light Fill */}
       <div className="absolute inset-0 bg-[#F4F7FC] dark:bg-[#060A13] transition-colors duration-500" />
 
-      {/* Cyber Dot-Matrix Grid Layer */}
-      <div
-        className="absolute inset-0 opacity-[0.4] dark:opacity-[0.25]"
-        style={{
-          backgroundImage: `radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)`,
-          backgroundSize: '24px 24px',
-          color: 'var(--grid-dot-color, rgba(148, 163, 184, 0.4))',
-        }}
-      />
-
       {/* Top Center Hero & Top-Bar Luminous Ambiance: Electric Purple to Cyan */}
       <div
         className="absolute -top-[12%] left-1/2 -translate-x-1/2 w-[90vw] max-w-[1300px] h-[520px] rounded-full opacity-65 dark:opacity-35 blur-[120px] pointer-events-none"

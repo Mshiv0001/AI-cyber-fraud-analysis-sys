@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState, useMemo, useLayoutEffect, useCallback } from 'react';
 import {
   Shield, Home, ArrowLeftRight, Briefcase, BarChart3, Bell, Settings,
-  Search, Plus, Sun, Moon, ChevronDown, Menu, X, LogOut, LogIn, Zap, Mail, Info, XCircle
+  Search, Plus, ChevronDown, Menu, X, LogOut, LogIn, Mail
 } from 'lucide-react';
 import ContactModal from './ContactModal';
 import LoginModal from './LoginModal';
+import ThemeToggle from './ThemeToggle';
 
 const NAV_LINKS = [
   { id: 'dashboard', label: 'Dashboard', path: '/', icon: Home },
@@ -216,8 +217,8 @@ export default function TopBar({
       />
 
       <div className="flex items-center justify-between gap-1.5 lg:gap-2 w-full max-w-[1440px] mx-auto px-1 sm:px-2">
-        {/* ── Island 1: Floating Brand Capsule + Demo & About (Liquid Glass) ── */}
-        <div className="pointer-events-auto h-[50px] pl-3 sm:pl-3.5 pr-2 sm:pr-2.5 rounded-full liquid-glass-island flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* ── Island 1: Floating Brand Capsule (Liquid Glass) ── */}
+        <div className="pointer-events-auto h-[50px] px-3 sm:px-4 rounded-full liquid-glass-island flex items-center shrink-0">
           <button
             onClick={() => onNavigate?.('/')}
             className="flex items-center gap-2 h-[38px] text-left cursor-pointer rounded-full"
@@ -228,47 +229,6 @@ export default function TopBar({
             <span className="text-[15.5px] sm:text-[17px] font-extrabold text-slate-900 dark:text-white tracking-tight font-[family-name:var(--font-display)] block leading-none">
               FraudGuard
             </span>
-          </button>
-
-          {/* Subtle Vertical Divider */}
-          <div className="w-[1px] h-5 bg-slate-300/70 dark:bg-white/15 mx-0.5" />
-
-          {/* Demo Button (Left Side) */}
-          <button
-            onClick={() => onToggleSimulation?.(!simulationMode)}
-            className={`flex items-center gap-1.5 h-[36px] px-2.5 sm:px-3 rounded-full text-[12px] font-bold text-white shadow-md transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer shrink-0 ${
-              simulationMode ? 'ring-2 ring-rose-400/60' : ''
-            }`}
-            style={{
-              background: simulationMode
-                ? 'linear-gradient(135deg, #EF4444 0%, #DC2626 50%, #B91C1C 100%)'
-                : 'linear-gradient(135deg, #6366F1 0%, #3B82F6 45%, #06B6D4 100%)',
-              boxShadow: simulationMode
-                ? '0 4px 18px rgba(239, 68, 68, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.45)'
-                : '0 4px 18px rgba(99, 102, 241, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.45)',
-            }}
-            title={simulationMode ? "Exit Demo Mode" : "Launch Interactive Demo"}
-          >
-            {simulationMode ? (
-              <XCircle className="w-3.5 h-3.5 text-white" />
-            ) : (
-              <Zap className="w-3.5 h-3.5 fill-current" />
-            )}
-            <span>{simulationMode ? 'Exit Demo' : 'Demo'}</span>
-          </button>
-
-          {/* About Page Button (Beside Demo) */}
-          <button
-            onClick={() => onNavigate?.('/about')}
-            className={`flex items-center gap-1.5 h-[36px] px-2.5 sm:px-3 rounded-full liquid-glass-btn text-[12px] font-semibold transition-all cursor-pointer shrink-0 ${
-              activePath === '/about'
-                ? 'ring-2 ring-indigo-500/60 text-indigo-600 dark:text-cyan-400 bg-white/80 dark:bg-white/15'
-                : 'text-slate-800 dark:text-white hover:border-indigo-500/50 hover:text-indigo-600 dark:hover:text-indigo-400'
-            }`}
-            title="About FraudGuard Architecture & Mission"
-          >
-            <Info className="w-3.5 h-3.5 text-indigo-500 dark:text-cyan-400" />
-            <span>About</span>
           </button>
         </div>
 
@@ -446,42 +406,8 @@ export default function TopBar({
             </>
           )}
 
-          {/* Animated Sun & Moon Theme Toggle (Liquid Glass Pill) */}
-          <button
-            onClick={() => onThemeChange?.(theme === 'dark' ? 'light' : 'dark')}
-            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-            aria-label={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-            className="group relative w-[36px] h-[36px] rounded-full liquid-glass-btn flex items-center justify-center overflow-hidden transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer shrink-0 shadow-xs"
-          >
-            {/* Ambient Backlight Glow */}
-            <span
-              className={`absolute inset-0 rounded-full transition-all duration-500 pointer-events-none ${
-                theme === 'dark'
-                  ? 'bg-gradient-to-tr from-blue-500/25 via-cyan-500/15 to-sky-500/20 opacity-100'
-                  : 'bg-gradient-to-tr from-amber-400/25 via-yellow-400/15 to-orange-400/20 opacity-100'
-              }`}
-            />
-
-            {/* Sun Icon */}
-            <Sun
-              className={`w-[17px] h-[17px] text-amber-500 dark:text-amber-400 absolute transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] transform ${
-                theme === 'dark'
-                  ? 'scale-0 rotate-90 opacity-0 pointer-events-none'
-                  : 'scale-100 rotate-0 opacity-100 group-hover:rotate-45'
-              }`}
-              strokeWidth={2.2}
-            />
-
-            {/* Moon Icon */}
-            <Moon
-              className={`w-[16px] h-[16px] text-indigo-400 dark:text-cyan-300 absolute transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] transform ${
-                theme === 'dark'
-                  ? 'scale-100 rotate-0 opacity-100 group-hover:-rotate-12'
-                  : 'scale-0 -rotate-90 opacity-0 pointer-events-none'
-              }`}
-              strokeWidth={2.2}
-            />
-          </button>
+          {/* Animated Day/Night Cityscape Theme Toggle */}
+          <ThemeToggle theme={theme} onToggle={onThemeChange} />
 
           {/* User Profile / Log In Pill */}
           {isLoggedIn ? (
@@ -540,15 +466,6 @@ export default function TopBar({
           ) : (
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <button
-                onClick={() => setContactOpen(true)}
-                className="flex items-center gap-1.5 h-[36px] px-2.5 sm:px-3 rounded-full liquid-glass-btn text-slate-800 dark:text-white text-[11.5px] sm:text-[12px] font-semibold hover:border-cyan-500/50 hover:text-cyan-600 dark:hover:text-cyan-400 transition-all cursor-pointer shrink-0"
-                title="Contact the FraudGuard Team"
-              >
-                <Mail className="w-3.5 h-3.5 text-cyan-500" />
-                <span>Contact</span>
-              </button>
-
-              <button
                 onClick={() => (onNavigate ? onNavigate('/login') : setLoginOpen(true))}
                 className="flex items-center gap-1.5 h-[36px] px-2.5 sm:px-3 rounded-full liquid-glass-btn text-slate-800 dark:text-white text-[11.5px] sm:text-[12px] font-semibold hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 transition-all cursor-pointer shrink-0"
                 title="Sign in to FraudGuard"
@@ -573,7 +490,7 @@ export default function TopBar({
       {/* ── Mobile Navigation Floating Drawer ── */}
       {mobileMenuOpen && (
         <div className="pointer-events-auto lg:hidden mt-2.5 p-3 rounded-3xl liquid-glass-island shadow-2xl grid grid-cols-2 gap-2">
-          {simulationMode ? (
+          {simulationMode && (
             <>
               {NAV_LINKS.map(item => {
                 const Icon = item.icon;
@@ -619,17 +536,6 @@ export default function TopBar({
                 <span>Exit Sim</span>
               </button>
             </>
-          ) : (
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onToggleSimulation?.(true);
-              }}
-              className="col-span-2 flex items-center justify-center gap-2 p-2.5 rounded-full text-[13px] font-bold text-white bg-gradient-to-r from-indigo-500 to-cyan-500 shadow-md cursor-pointer"
-            >
-              <Zap className="w-4 h-4" />
-              <span>Launch Demo</span>
-            </button>
           )}
 
           {isLoggedIn ? (

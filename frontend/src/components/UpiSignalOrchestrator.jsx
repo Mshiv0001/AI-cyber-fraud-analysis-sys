@@ -400,7 +400,7 @@ export default function UpiSignalOrchestrator() {
   const VerdictIcon = verdict.Icon;
 
   return (
-    <div className="w-full relative transition-all duration-300 mb-8">
+    <div className="w-full relative transition-all duration-300 mt-6 sm:mt-10 mb-8">
       {/* Hero Background Blended Wrapper (No Outer Box) */}
       <div className="relative bg-transparent border-0 shadow-none px-1 sm:px-2 py-2">
         {/* Subtle Ambient Radial Backlight blended with website fluid background */}

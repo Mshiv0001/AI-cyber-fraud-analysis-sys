@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight, Zap, Mail, XCircle } from 'lucide-react';
+import { ArrowRight, Mail } from 'lucide-react';
 import ContactModal from './ContactModal';
 
-export default function HeroStatementBanner({ isSimActive = false, onStartSim }) {
+export default function HeroStatementBanner({ isSimActive = false }) {
   const [email, setEmail] = useState('');
   const [isContactOpen, setIsContactOpen] = useState(false);
 
@@ -12,7 +12,7 @@ export default function HeroStatementBanner({ isSimActive = false, onStartSim })
   };
 
   return (
-    <div className="relative px-4 py-6 sm:px-8 sm:py-10 text-center mb-1 transition-all duration-300 bg-transparent border-0 shadow-none">
+    <div className="relative min-h-[calc(100dvh-6.25rem)] flex flex-col items-center justify-center px-4 pt-4 pb-16 sm:px-8 sm:pt-6 sm:pb-24 text-center mb-1 transition-all duration-300 bg-transparent border-0 shadow-none">
       {/* Ambient Radial Glow behind the hero headline */}
       <div
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[260px] rounded-full blur-[90px] pointer-events-none opacity-45 dark:opacity-30"
@@ -33,27 +33,23 @@ export default function HeroStatementBanner({ isSimActive = false, onStartSim })
 
       {/* Main Typography (Immediate LCP render) */}
       <h1
-        className="text-[34px] xs:text-[42px] sm:text-[54px] md:text-[66px] lg:text-[76px] font-extrabold text-slate-900 dark:text-white leading-[1.12] tracking-tight font-[family-name:var(--font-display)] max-w-4xl mx-auto relative z-10 text-center"
+        className="text-[clamp(2.4rem,min(6.2vw,10.5dvh),6.25rem)] font-extrabold leading-[1.04] tracking-[-0.01em] font-['Oxanium',var(--font-display)] max-w-[min(92vw,72rem)] mx-auto relative z-10 text-center bg-gradient-to-br from-[#0B1B3A] via-[#1769FF] to-[#31D6D0] dark:from-white dark:via-[#60A5FA] dark:to-[#31D6D0] bg-clip-text text-transparent"
       >
         <span className="block">
-          Instant Payments.
+          Instant Payments
         </span>
 
         <span className="block mt-1 sm:mt-2.5">
-          <span className="bg-gradient-to-r from-[#0B1B3A] via-[#1769FF] to-[#31D6D0] dark:from-white dark:via-[#60A5FA] dark:to-[#31D6D0] bg-clip-text text-transparent inline-block">
-            Zero Fraud.
-          </span>
+          Zero Fraud
         </span>
 
         <span className="block mt-1 sm:mt-2.5">
-          <span className="bg-gradient-to-r from-[#1769FF] via-[#2F80FF] to-[#31D6D0] bg-clip-text text-transparent inline-block">
-            Zero Friction.
-          </span>
+          Zero Friction
         </span>
       </h1>
 
       {/* Brand Signature */}
-      <div className="flex items-center justify-center mt-3 sm:mt-4 relative z-10">
+      <div className="flex items-center justify-center mt-0 relative z-10 leading-tight">
         <div className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight flex items-center gap-2 font-[family-name:var(--font-display)]">
           <span className="text-slate-500 dark:text-slate-400 font-medium">That’s</span>
           <span className="bg-gradient-to-r from-[#1769FF] to-[#31D6D0] bg-clip-text text-transparent font-extrabold">
@@ -67,7 +63,7 @@ export default function HeroStatementBanner({ isSimActive = false, onStartSim })
         Real-time UPI fraud scoring under 25ms. Approve genuine payments instantly and intercept high-risk transfers before settlement.
       </p>
 
-      {/* CTA Action Buttons: Email Pill + Contact Us & Launch Demo */}
+      {/* CTA Action: Email Pill + Contact Us */}
       <div className="mt-6 sm:mt-7 flex items-center justify-center gap-3 sm:gap-4 flex-wrap relative z-10">
         {/* Pill-shaped container asking email with Contact Us button beside it */}
         <form
@@ -94,32 +90,6 @@ export default function HeroStatementBanner({ isSimActive = false, onStartSim })
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </form>
-
-        {/* Launch Demo / Exit Demo button */}
-        <button
-          onClick={() => {
-            if (onStartSim) onStartSim();
-          }}
-          className={`group relative inline-flex items-center gap-2 px-6 py-2.5 sm:px-7 sm:py-3 rounded-full text-[13px] sm:text-[14px] font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer ${
-            isSimActive ? 'ring-2 ring-rose-400/60' : ''
-          }`}
-          style={{
-            background: isSimActive
-              ? 'linear-gradient(135deg, #EF4444 0%, #DC2626 50%, #B91C1C 100%)'
-              : 'linear-gradient(135deg, #6366F1 0%, #3B82F6 45%, #06B6D4 100%)',
-            boxShadow: isSimActive
-              ? '0 8px 25px rgba(239, 68, 68, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25)'
-              : '0 8px 25px rgba(99, 102, 241, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
-          }}
-        >
-          {isSimActive ? (
-            <XCircle className="w-4 h-4 text-white" />
-          ) : (
-            <Zap className="w-4 h-4 fill-current text-white" />
-          )}
-          <span>{isSimActive ? 'Exit Demo' : 'Launch Demo'}</span>
-          <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-        </button>
       </div>
 
       {/* Contact Modal */}

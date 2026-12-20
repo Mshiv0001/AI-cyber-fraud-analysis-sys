@@ -320,11 +320,7 @@ export default function LandingShowcase({ onLaunchSimulation }) {
                 <footer className="pt-3 border-t border-slate-200/60 dark:border-white/10">
                   <button
                     onClick={() => onLaunchSimulation?.(sc.id)}
-                    className="relative z-10 w-full flex items-center justify-center gap-2 h-10 px-4 rounded-full text-[12.5px] font-bold text-white shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                    style={{
-                      background: 'linear-gradient(135deg, #6366F1 0%, #3B82F6 50%, #06B6D4 100%)',
-                      boxShadow: '0 4px 14px rgba(99, 102, 241, 0.35)',
-                    }}
+                    className="relative z-10 w-full flex items-center justify-center gap-2 h-10 px-4 rounded-full text-[12.5px] font-bold text-white bg-[#1769FF] hover:bg-[#0E54D6] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] shadow-sm transition-colors active:scale-[0.98] cursor-pointer"
                   >
                     <Zap className="w-3.5 h-3.5 fill-current" />
                     <span>{sc.buttonText}</span>

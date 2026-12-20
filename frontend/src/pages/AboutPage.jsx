@@ -38,7 +38,7 @@ const PILLARS = [
   },
   {
     icon: Network,
-    color: '#A855F7',
+    color: '#52525B',
     title: 'Cross-Corridor Mule Ring Interception',
     desc: 'Monitors real-time interbank corridors (e.g. SBI, HDFC, IndusInd, Kotak) to identify rapid smurfing bursts, nocturnal velocity anomalies, and newly provisioned mule accounts across distant states.',
     highlight: 'Sub-Second NPCI Freeze Beacons',
@@ -101,7 +101,7 @@ const ENGINEERING_DOMAINS = [
     id: 'database',
     title: 'Database & Storage',
     badge: 'Database',
-    color: '#A855F7',
+    color: '#52525B',
     icon: Database,
     lead: 'Done by Mohit Shivhare',
     desc: 'Architected high-throughput transaction ledger storage, low-latency feature lookup, stateful 10-minute velocity windows, and cryptographically stamped forensic audit logging.',
@@ -160,7 +160,7 @@ export default function AboutPage() {
             onClick={() => navigate('/')}
             className="inline-flex items-center gap-2 px-7 py-3 rounded-full text-xs sm:text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] cursor-pointer"
             style={{
-              background: 'linear-gradient(135deg, #6366F1 0%, #3B82F6 50%, #06B6D4 100%)',
+              background: '#1769FF',
             }}
           >
             <Radio className="w-4 h-4" />
@@ -496,7 +496,7 @@ export default function AboutPage() {
               type="submit"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer shrink-0"
               style={{
-                background: 'linear-gradient(135deg, #6366F1 0%, #3B82F6 50%, #06B6D4 100%)',
+                background: '#1769FF',
                 boxShadow: '0 4px 18px rgba(99, 102, 241, 0.4)',
               }}
             >

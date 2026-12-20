@@ -1,213 +1,365 @@
-import React from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 /**
- * Animated Day/Night Cityscape Theme Toggle.
- * Dark mode shows a 3D crescent moon over a starry midnight skyline with lit windows;
- * Light mode transitions smoothly to a glowing sun over a sunlit daytime skyline.
+ * Sophisticated Straight (0deg) Flat CNC Unibody Torch Theme Toggle
+ * (Braun / Arkfeld / Leica inspired — strict 90/10 monochrome).
+ *
+ * Features:
+ * - Matte anodized-aluminum flat unibody chassis (94x22 inside 102x36)
+ * - Prominent, easy-to-find slide-to-turn-on recessed track (29x8)
+ *   with etched I / O markers and a raised ribbed thumb (15px forward travel)
+ * - Micro pinpoint status indicator + flush sapphire glass aperture
+ * - Zero hard-edge feathered conic-gradient + mask-composite horizontal beam
+ *   (no clip-path polygon edges, no full-viewport SVG feGaussianBlur)
  */
 export default function ThemeToggle({ theme = 'light', onToggle }) {
   const isDark = theme === 'dark';
-  const label = `Switch to ${isDark ? 'Light' : 'Dark'} Mode`;
+  const isLit = !isDark;
+  const label = isDark ? 'Slide torch ON (Light mode)' : 'Slide torch OFF (Dark mode)';
+  const buttonRef = useRef(null);
+  const [lensPos, setLensPos] = useState(null);
 
-  const handleClick = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = rect.left + (isDark ? 16 : rect.width - 16);
-    const y = rect.top + rect.height / 2;
-    onToggle?.(isDark ? 'light' : 'dark', { x, y });
+  const measureLens = useCallback(() => {
+    const el = buttonRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    // Flush sapphire emitter sits on the straight left face
+    const pos = {
+      x: rect.left + 6,
+      y: rect.top + rect.height / 2,
+    };
+    setLensPos(pos);
+    return pos;
+  }, []);
+
+  useLayoutEffect(() => {
+    measureLens();
+  }, [measureLens, theme]);
+
+  useEffect(() => {
+    const handleResize = () => measureLens();
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('scroll', handleResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('scroll', handleResize);
+    };
+  }, [measureLens]);
+
+  const handleClick = () => {
+    const pos = measureLens() || { x: window.innerWidth - 130, y: 24 };
+    onToggle?.(isDark ? 'light' : 'dark', pos);
   };
 
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isDark}
-      aria-label={label}
-      title={label}
-      onClick={handleClick}
-      className="group relative w-[74px] h-[36px] rounded-full p-[2px] cursor-pointer shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.04] active:scale-[0.96] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 shadow-[0_4px_12px_rgba(6,18,46,0.32)]"
-      style={{
-        background: isDark
-          ? 'radial-gradient(circle at 10% 50%, #ffffff 0%, #bae6fd 20%, #1e3a8a 42%, #081536 72%, #06122e 100%)'
-          : 'radial-gradient(circle at 90% 50%, #fffbeb 0%, #fde047 20%, #38bdf8 46%, #0284c7 76%, #0369a1 100%)',
-      }}
-    >
-      {/* Inner Sky Track */}
-      <span
-        className="relative block w-full h-full rounded-full overflow-hidden"
-        style={{
-          boxShadow: isDark
-            ? 'inset 5px 0 8px -3px rgba(226, 232, 240, 0.55)'
-            : 'inset -5px 0 8px -3px rgba(254, 240, 138, 0.75)',
-        }}
-      >
-        {/* Night Sky Layer */}
-        <span
-          className={`absolute inset-0 transition-opacity duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity] ${
-            isDark ? 'opacity-100' : 'opacity-0'
-          }`}
-          style={{
-            background: 'linear-gradient(135deg, #091336 0%, #0d2160 52%, #0284c7 100%)',
-          }}
-        />
+  // True feathered conic-gradient horizontal beam (zero hard polygon edges, zero SVG blur)
+  const coneMask =
+    'radial-gradient(ellipse 95% 74% at 100% 50%, #000 0%, rgba(0,0,0,0.58) 32%, rgba(0,0,0,0.14) 66%, transparent 94%), linear-gradient(to left, #000 0%, rgba(0,0,0,0.88) 34%, transparent 96%)';
 
-        {/* Day Sky Layer */}
-        <span
-          className={`absolute inset-0 transition-opacity duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity] ${
-            isDark ? 'opacity-0' : 'opacity-100'
-          }`}
-          style={{
-            background: 'linear-gradient(135deg, #0ea5e9 0%, #38bdf8 55%, #bae6fd 100%)',
-          }}
-        />
-
-        {/* Twinkling Stars (Dark Mode) */}
-        <svg
-          viewBox="0 0 70 32"
-          className={`absolute inset-0 w-full h-full pointer-events-none transition-[transform,opacity] duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] ${
-            isDark ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-2 scale-75'
-          }`}
-          aria-hidden="true"
-        >
-          <polygon
-            points="44,8 44.8,9.8 46.7,10 45.2,11.3 45.6,13.2 44,12.2 42.4,13.2 42.8,11.3 41.3,10 43.2,9.8"
-            fill="#ffffff"
-            className="animate-[theme-twinkle_2.6s_ease-in-out_infinite]"
-          />
-          <polygon
-            points="51,5 51.6,6.4 53.1,6.6 52,7.6 52.3,9.1 51,8.3 49.7,9.1 50,7.6 48.9,6.6 50.4,6.4"
-            fill="#ffffff"
-            className="animate-[theme-twinkle_3.1s_ease-in-out_0.5s_infinite]"
-          />
-          <polygon
-            points="57,9.5 57.6,10.8 59,11 58,12 58.2,13.4 57,12.7 55.8,13.4 56,12 55,11 56.4,10.8"
-            fill="#ffffff"
-            className="animate-[theme-twinkle_2.9s_ease-in-out_1.1s_infinite]"
-          />
-          <polygon
-            points="62,6.2 62.5,7.3 63.7,7.5 62.8,8.3 63,9.5 62,8.9 61,9.5 61.2,8.3 60.3,7.5 61.5,7.3"
-            fill="#ffffff"
-            className="animate-[theme-twinkle_3.4s_ease-in-out_0.8s_infinite]"
-          />
-          <polygon
-            points="48,13 48.5,14 49.6,14.2 48.8,15 49,16.1 48,15.5 47,16.1 47.2,15 46.4,14.2 47.5,14"
-            fill="#e2e8f0"
-            className="animate-[theme-twinkle_2.4s_ease-in-out_1.4s_infinite]"
-          />
-        </svg>
-
-        {/* Soft Drifting Clouds */}
-        <svg
-          viewBox="0 0 70 32"
-          className={`absolute inset-0 w-full h-full pointer-events-none transition-[transform,opacity] duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] animate-[theme-cloud-drift_9s_ease-in-out_infinite] ${
-            isDark ? 'opacity-45 translate-x-0' : 'opacity-85 -translate-x-4'
-          }`}
-          aria-hidden="true"
-        >
-          <circle cx="38" cy="6" r="5" fill={isDark ? '#1e295e' : '#ffffff'} />
-          <circle cx="43" cy="7.5" r="4" fill={isDark ? '#172252' : '#f8fafc'} />
-          <circle cx="34" cy="8.5" r="3.5" fill={isDark ? '#172252' : '#f1f5f9'} />
-        </svg>
-
-        {/* Miniature Bridge & City Skyline */}
-        <svg
-          viewBox="0 0 70 32"
-          className={`absolute inset-0 w-full h-full pointer-events-none transition-transform duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
-            isDark ? 'translate-x-0' : '-translate-x-8'
-          }`}
-          aria-hidden="true"
-        >
-          {/* Distant Suspension Bridge Silhouette */}
-          <path
-            d="M33,24 L33,15 M40,24 L40,15 M30,17 Q36.5,21 43,17 M31,21 L42,21"
-            stroke={isDark ? '#162966' : '#0284c7'}
-            strokeWidth="1.1"
-            fill="none"
-            opacity="0.85"
-          />
-
-          {/* Left Mid-Rise Tower */}
-          <rect x="44" y="14" width="6.5" height="18" rx="0.6" fill={isDark ? '#132559' : '#1e3a8a'} />
-          {/* Right Tall Tower */}
-          <rect x="52" y="11" width="7" height="21" rx="0.6" fill={isDark ? '#0f1f4d' : '#1d4ed8'} />
-          {/* Front Foreground Tower */}
-          <rect x="48" y="17" width="6.5" height="15" rx="0.6" fill={isDark ? '#1a2f6e' : '#2563eb'} />
-
-          {/* Small Houses */}
-          <polygon points="40,27 43,24.5 46,27" fill={isDark ? '#1e3a8a' : '#3b82f6'} />
-          <rect x="40.6" y="27" width="4.8" height="5" fill={isDark ? '#0f172a' : '#1e40af'} />
-          <polygon points="57,26.5 60,24 63,26.5" fill={isDark ? '#1e3a8a' : '#3b82f6'} />
-          <rect x="57.6" y="26.5" width="4.8" height="5.5" fill={isDark ? '#0f172a' : '#1e40af'} />
-
-          {/* Glowing City Windows (Warm Amber in Dark Mode, Sky Glint in Light Mode) */}
-          <g fill={isDark ? '#fbbf24' : '#bae6fd'} opacity={isDark ? '0.95' : '0.85'}>
-            <rect x="45.2" y="16" width="1.2" height="1.2" />
-            <rect x="47.4" y="16" width="1.2" height="1.2" />
-            <rect x="45.2" y="18.5" width="1.2" height="1.2" />
-            <rect x="47.4" y="21" width="1.2" height="1.2" />
-
-            <rect x="53.4" y="13" width="1.2" height="1.2" />
-            <rect x="55.8" y="13" width="1.2" height="1.2" />
-            <rect x="53.4" y="15.5" width="1.2" height="1.2" />
-            <rect x="55.8" y="15.5" width="1.2" height="1.2" />
-            <rect x="55.8" y="18" width="1.2" height="1.2" />
-
-            <rect x="49.4" y="19" width="1.2" height="1.2" />
-            <rect x="51.6" y="19" width="1.2" height="1.2" />
-            <rect x="49.4" y="21.5" width="1.2" height="1.2" />
-            <rect x="51.6" y="21.5" width="1.2" height="1.2" />
-            <rect x="49.4" y="24" width="1.2" height="1.2" />
-            <rect x="51.6" y="24" width="1.2" height="1.2" />
-
-            <rect x="42.2" y="28.5" width="1.4" height="1.6" />
-            <rect x="59.2" y="28.2" width="1.4" height="1.6" />
-          </g>
-        </svg>
-
-        {/* Sliding Sun / Pure Crescent Moon Knob */}
-        <span
-          className="absolute top-[2px] left-[2px] w-[28px] h-[28px] flex items-center justify-center transition-transform duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform"
-          style={{
-            transform: isDark ? 'translate3d(0, 0, 0)' : 'translate3d(38px, 0, 0)',
-          }}
-        >
-          {/* Pure Crescent Moon (Dark Mode — no outer circle) */}
-          <svg
-            viewBox="0 0 28 28"
-            className={`absolute inset-0 w-full h-full transition-[transform,opacity] duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] ${
-              isDark
-                ? 'opacity-100 scale-100 rotate-0'
-                : 'opacity-0 scale-50 -rotate-45 pointer-events-none'
-            }`}
-            style={{ filter: 'drop-shadow(0 0 6px rgba(226, 232, 240, 0.45))' }}
+  const beamOverlay =
+    typeof document !== 'undefined' && lensPos
+      ? createPortal(
+          <div
             aria-hidden="true"
+            className="fixed inset-0 pointer-events-none overflow-hidden select-none z-[1]"
           >
-            <defs>
-              <linearGradient id="fg-moon-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="55%" stopColor="#e5e9f2" />
-                <stop offset="100%" stopColor="#9ca3c7" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M15.8 3.2A10.8 10.8 0 1 0 24.8 18.6A8.8 8.8 0 0 1 15.8 3.2Z"
-              fill="url(#fg-moon-grad)"
+            {/* Feathered Horizontal Optical Cone (conic-gradient + mask-composite) */}
+            <div
+              className="fixed will-change-[transform,opacity]"
+              style={{
+                top: `${lensPos.y - 260}px`,
+                right: `${Math.max(0, window.innerWidth - lensPos.x)}px`,
+                width: `${Math.max(520, Math.min(lensPos.x, window.innerWidth * 0.85))}px`,
+                height: '520px',
+                transformOrigin: 'right center',
+                transform: isLit
+                  ? 'scale3d(1, 1, 1) translate3d(0, 0, 0)'
+                  : 'scale3d(0.02, 0.35, 1) translate3d(0, 0, 0)',
+                opacity: isLit ? 0.16 : 0,
+                background:
+                  'conic-gradient(from 270deg at 100% 50%, transparent 0deg, rgba(255,255,255,0.03) 8deg, rgba(255,255,255,0.16) 17deg, rgba(255,255,255,0.42) 24deg, rgba(255,255,255,0.16) 31deg, rgba(255,255,255,0.03) 40deg, transparent 48deg)',
+                WebkitMaskImage: coneMask,
+                maskImage: coneMask,
+                WebkitMaskComposite: 'source-in',
+                maskComposite: 'intersect',
+                transitionProperty: 'transform, opacity',
+                transitionDuration: '1450ms',
+                transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
             />
-          </svg>
 
-          {/* Sun Disc (Light Mode) */}
-          <span
-            className={`block w-[26px] h-[26px] rounded-full transition-[transform,opacity] duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] ${
-              isDark
-                ? 'opacity-0 scale-50 rotate-45 pointer-events-none'
-                : 'opacity-100 scale-100 rotate-0'
-            }`}
-            style={{
-              background: 'radial-gradient(circle at 38% 35%, #fffbeb 0%, #fde047 52%, #f59e0b 100%)',
-              boxShadow: '0 0 10px rgba(251, 191, 36, 0.6)',
-            }}
+            {/* Crisp Sapphire Aperture Micro-Bloom */}
+            <div
+              className="fixed rounded-full will-change-[transform,opacity]"
+              style={{
+                left: `${lensPos.x - 18}px`,
+                top: `${lensPos.y - 18}px`,
+                width: '36px',
+                height: '36px',
+                transform: isLit ? 'scale(1)' : 'scale(0.15)',
+                opacity: isLit ? 0.68 : 0,
+                background:
+                  'radial-gradient(circle, rgba(255,255,255,0.96) 0%, rgba(244,244,245,0.45) 42%, transparent 74%)',
+                transitionProperty: 'transform, opacity',
+                transitionDuration: '1450ms',
+                transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            />
+          </div>,
+          document.body
+        )
+      : null;
+
+  return (
+    <>
+      {beamOverlay}
+      <button
+        ref={buttonRef}
+        type="button"
+        role="switch"
+        aria-checked={isDark}
+        aria-label={label}
+        title={label}
+        onClick={handleClick}
+        className="group relative w-[80px] h-[36px] flex items-center justify-center cursor-pointer shrink-0 bg-transparent border-0 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 rounded-lg"
+      >
+        <svg
+          viewBox="0 0 80 36"
+          className="w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <defs>
+            {/* Satin Bead-Blasted Anodized Aluminum Unibody — Light Mode (Space Black) */}
+            <linearGradient id="fg-uni-body-light" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#3F3F46" />
+              <stop offset="12%" stopColor="#27272A" />
+              <stop offset="42%" stopColor="#18181B" />
+              <stop offset="82%" stopColor="#111113" />
+              <stop offset="100%" stopColor="#09090B" />
+            </linearGradient>
+
+            {/* Satin Bead-Blasted Anodized Aluminum Unibody — Dark Mode (Titanium) */}
+            <linearGradient id="fg-uni-body-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#71717A" />
+              <stop offset="14%" stopColor="#52525B" />
+              <stop offset="48%" stopColor="#3F3F46" />
+              <stop offset="86%" stopColor="#27272A" />
+              <stop offset="100%" stopColor="#18181B" />
+            </linearGradient>
+
+            {/* High-Contrast Machined Thumb Button */}
+            <linearGradient id="fg-uni-thumb-on" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="55%" stopColor="#F4F4F5" />
+              <stop offset="100%" stopColor="#D4D4D8" />
+            </linearGradient>
+
+            <linearGradient id="fg-uni-thumb-off" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#E4E4E7" />
+              <stop offset="55%" stopColor="#A1A1AA" />
+              <stop offset="100%" stopColor="#71717A" />
+            </linearGradient>
+
+            {/* Recessed Sapphire Emitter Lens */}
+            <linearGradient id="fg-uni-lens-on" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#E4E4E7" />
+              <stop offset="30%" stopColor="#FFFFFF" />
+              <stop offset="70%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#D4D4D8" />
+            </linearGradient>
+
+            <linearGradient id="fg-uni-lens-off" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#09090B" />
+              <stop offset="42%" stopColor="#3F3F46" />
+              <stop offset="58%" stopColor="#27272A" />
+              <stop offset="100%" stopColor="#09090B" />
+            </linearGradient>
+          </defs>
+
+          {/* Subtle Ground Contact Shadow */}
+          <rect
+            x="6"
+            y="29.5"
+            width="69"
+            height="2.6"
+            rx="1.3"
+            fill="#09090B"
+            opacity={isLit ? '0.16' : '0.4'}
           />
-        </span>
-      </span>
-    </button>
+
+          {/* Main Flat CNC Unibody Bar (71.5x22, strictly straight 0deg) */}
+          <rect
+            x="4.5"
+            y="7"
+            width="71.5"
+            height="22"
+            rx="4.5"
+            fill={isLit ? 'url(#fg-uni-body-light)' : 'url(#fg-uni-body-dark)'}
+            stroke={isLit ? '#09090B' : '#71717A'}
+            strokeWidth="0.7"
+          />
+
+          {/* Subtle Top Chamfer Specular Edge */}
+          <line
+            x1="9"
+            y1="7.7"
+            x2="71.5"
+            y2="7.7"
+            stroke="#FFFFFF"
+            strokeWidth="0.6"
+            opacity={isLit ? '0.28' : '0.32'}
+            strokeLinecap="round"
+          />
+
+          {/* Flush Sapphire Glass Emitter Aperture (Left Face) */}
+          <rect
+            x="4.5"
+            y="9.6"
+            width="4.8"
+            height="16.8"
+            rx="1.4"
+            fill="#09090B"
+            stroke={isLit ? '#52525B' : '#27272A'}
+            strokeWidth="0.5"
+          />
+          <rect
+            x="5.3"
+            y="10.6"
+            width="2.6"
+            height="14.8"
+            rx="1"
+            fill={isLit ? 'url(#fg-uni-lens-on)' : 'url(#fg-uni-lens-off)'}
+            className="transition-[fill] duration-[1450ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+          />
+          {/* Subtle Sapphire Glass Glint */}
+          <line
+            x1="6.3"
+            y1="12"
+            x2="6.3"
+            y2="24"
+            stroke="#FFFFFF"
+            strokeWidth="0.5"
+            strokeLinecap="round"
+            opacity={isLit ? '0.9' : '0.28'}
+          />
+
+          {/* Braun-Style Micro Status Pinpoint Dot */}
+          <circle
+            cx="15"
+            cy="18"
+            r="1.5"
+            fill={isLit ? '#FFFFFF' : '#27272A'}
+            stroke={isLit ? '#D4D4D8' : '#52525B'}
+            strokeWidth="0.4"
+            opacity={isLit ? '1' : '0.85'}
+            className="transition-colors duration-500"
+          />
+
+          {/* Etched "|" (ON) Legend — Left Side of Slide Track */}
+          <line
+            x1="23.5"
+            y1="15.8"
+            x2="23.5"
+            y2="20.2"
+            stroke={isLit ? '#FFFFFF' : '#A1A1AA'}
+            strokeWidth="1"
+            strokeLinecap="round"
+            opacity={isLit ? '0.95' : '0.5'}
+          />
+
+          {/* Prominent Recessed Slide-to-Turn-On Track (29x8) */}
+          <rect
+            x="27.5"
+            y="14"
+            width="29"
+            height="8"
+            rx="4"
+            fill="#09090B"
+            stroke={isLit ? '#52525B' : '#18181B'}
+            strokeWidth="0.7"
+          />
+          {/* Inner Track Groove Highlight */}
+          <line
+            x1="31"
+            y1="21.4"
+            x2="53"
+            y2="21.4"
+            stroke="#FFFFFF"
+            strokeWidth="0.4"
+            opacity="0.18"
+            strokeLinecap="round"
+          />
+
+          {/* Raised High-Contrast Ribbed Slide Thumb (12x10, 15px forward travel toward lens) */}
+          <g
+            className="transition-transform duration-[420ms] ease-[cubic-bezier(0.34,1.4,0.64,1)] will-change-transform"
+            style={{
+              transform: isLit ? 'translateX(0px)' : 'translateX(15px)',
+            }}
+          >
+            <rect
+              x="28.5"
+              y="13"
+              width="12"
+              height="10"
+              rx="3"
+              fill={isLit ? 'url(#fg-uni-thumb-on)' : 'url(#fg-uni-thumb-off)'}
+              stroke="#09090B"
+              strokeWidth="0.75"
+            />
+            {/* 3 Crisp Milled Grip Ribs */}
+            <line x1="32" y1="14.9" x2="32" y2="21.1" stroke="#3F3F46" strokeWidth="0.7" strokeLinecap="round" opacity="0.72" />
+            <line x1="34.5" y1="14.9" x2="34.5" y2="21.1" stroke="#3F3F46" strokeWidth="0.7" strokeLinecap="round" opacity="0.72" />
+            <line x1="37" y1="14.9" x2="37" y2="21.1" stroke="#3F3F46" strokeWidth="0.7" strokeLinecap="round" opacity="0.72" />
+          </g>
+
+          {/* Etched "○" (OFF) Legend — Right Side of Slide Track */}
+          <circle
+            cx="61.5"
+            cy="18"
+            r="2"
+            fill="none"
+            stroke={isLit ? '#71717A' : '#E4E4E7'}
+            strokeWidth="0.9"
+            opacity={isLit ? '0.55' : '0.9'}
+          />
+
+          {/* 2 Laser-Etched Parallel Grip Striations */}
+          {[66.8, 69.4].map((x) => (
+            <line
+              key={x}
+              x1={x}
+              y1="10.8"
+              x2={x}
+              y2="25.2"
+              stroke={isLit ? '#71717A' : '#18181B'}
+              strokeWidth="0.7"
+              strokeLinecap="round"
+              opacity={isLit ? '0.32' : '0.55'}
+            />
+          ))}
+
+          {/* Rear Precision Seam Groove & End Cap */}
+          <line
+            x1="72.2"
+            y1="7.5"
+            x2="72.2"
+            y2="28.5"
+            stroke="#09090B"
+            strokeWidth="0.7"
+            opacity="0.55"
+          />
+          <line
+            x1="73"
+            y1="7.8"
+            x2="73"
+            y2="28.2"
+            stroke="#FFFFFF"
+            strokeWidth="0.4"
+            opacity="0.18"
+          />
+        </svg>
+      </button>
+    </>
   );
 }

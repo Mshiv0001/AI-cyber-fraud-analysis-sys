@@ -89,7 +89,7 @@ export default function SimulationControlPanel({
                 className="text-[10px] font-semibold px-2 py-0.5 rounded-full tracking-wider"
                 style={{
                   background: 'rgba(128,103,255,0.12)',
-                  color: '#8067FF',
+                  color: '#52525B',
                   border: '1px solid rgba(128,103,255,0.25)',
                 }}
               >
@@ -222,7 +222,7 @@ export default function SimulationControlPanel({
       >
         {[
           { Icon: Zap, label: 'Events', value: eventsGenerated.toLocaleString(), color: '#1875FF' },
-          { Icon: TrendingUp, label: 'Cases', value: casesRegistered.toLocaleString(), color: '#8067FF' },
+          { Icon: TrendingUp, label: 'Cases', value: casesRegistered.toLocaleString(), color: '#52525B' },
           { Icon: AlertTriangle, label: 'Fraud', value: fraudEvents.toLocaleString(), color: '#F04444' },
         ].map(({ Icon, label, value, color }) => (
           <div key={label} className="flex flex-col items-center gap-0.5">

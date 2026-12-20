@@ -1,4 +1,48 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fraudguard-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=fraudguard
+      - POSTGRES_PASSWORD=fraudguard
+      - POSTGRES_DB=fraudguard_auth
+    ports:
+      - "5432:5432"
+    volumes:
+      - fraudguard_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fraudguard -d fraudguard_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: fraudguard-auth
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - AUTH_PORT=3001
+      - DATABASE_URL=postgresql://fraudguard:fraudguard@postgres:5432/fraudguard_auth
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:-dev-only-change-this-to-a-32-byte-random-secret-key}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL:-http://localhost:3000}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:-1x0000000000000000000000000000000AA}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   backend:
     build:
       context: ./backend
@@ -36,4 +80,5 @@ services:
 
 volumes:
   fraudguard_data:
+  fraudguard_pgdata:
 

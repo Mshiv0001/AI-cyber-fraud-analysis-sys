@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo, useLayoutEffect, useCallback } from 'react';
 import {
-  Shield, Home, ArrowLeftRight, Briefcase, BarChart3, Bell, Settings,
+  Home, ArrowLeftRight, Briefcase, BarChart3, Bell, Settings,
   Search, Plus, ChevronDown, Menu, X, LogOut, LogIn, Mail
 } from 'lucide-react';
 import ContactModal from './ContactModal';
@@ -207,33 +207,39 @@ export default function TopBar({
   }, [query, transactions, cases]);
 
   return (
-    <header className="app-navbar sticky top-3 z-40 w-full mb-3 pointer-events-none select-none relative">
-      {/* ── Extended Hero Ambiance Glow directly behind Floating Islands ── */}
-      <div
-        className="absolute -top-16 left-1/2 -translate-x-1/2 w-[90vw] max-w-[1250px] h-[200px] rounded-full blur-[80px] pointer-events-none opacity-60 dark:opacity-35 -z-10"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 40%, rgba(168, 85, 247, 0.40) 0%, rgba(129, 140, 248, 0.28) 45%, rgba(6, 182, 212, 0.28) 85%, transparent 100%)',
-        }}
-      />
-
-      <div className="flex items-center justify-between gap-1.5 lg:gap-2 w-full max-w-[1440px] mx-auto px-1 sm:px-2">
-        {/* ── Island 1: Floating Brand Capsule (Liquid Glass) ── */}
-        <div className="pointer-events-auto h-[50px] px-3 sm:px-4 rounded-full liquid-glass-island flex items-center shrink-0">
+    <header className="app-navbar sticky top-0 z-40 w-full mb-1 pb-1 border-b border-zinc-200 dark:border-zinc-800 pointer-events-none select-none relative">
+      <div className="flex items-center justify-between gap-1.5 lg:gap-2 w-full px-0">
+        {/* ── Brand Wordmark (Far Left, Full Size) ── */}
+        <div className="pointer-events-auto h-[34px] flex items-center shrink-0">
           <button
             onClick={() => onNavigate?.('/')}
-            className="flex items-center gap-2 h-[38px] text-left cursor-pointer rounded-full"
+            className="flex items-center gap-2 h-[34px] text-left cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#6366F1] to-[#06B6D4] flex items-center justify-center text-white shadow-sm shrink-0">
-              <Shield className="w-4 h-4" strokeWidth={2.2} />
-            </div>
-            <span className="text-[15.5px] sm:text-[17px] font-extrabold text-slate-900 dark:text-white tracking-tight font-[family-name:var(--font-display)] block leading-none">
+            <svg
+              viewBox="0 0 24 24"
+              className="w-[24px] h-[24px] shrink-0 stroke-zinc-900 dark:stroke-zinc-100"
+              fill="none"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span className="text-[15px] sm:text-[16px] font-extrabold text-zinc-950 dark:text-white tracking-tight font-[family-name:var(--font-display)] block leading-none">
               FraudGuard
             </span>
           </button>
         </div>
 
-        {/* ── Island 2: Floating Unified Navigation & Action Dock (Single Pill) ── */}
-        <div className="pointer-events-auto h-[50px] px-1.5 sm:px-2 rounded-full liquid-glass-island flex items-center gap-1 sm:gap-1.5 shrink-0 shadow-lg">
+        {/* ── Island 2: Right Navigation & Action Dock (No outer pill on landing view) ── */}
+        <div
+          className={`pointer-events-auto h-[34px] flex items-center shrink-0 ${
+            simulationMode
+              ? 'px-1.5 sm:px-2 rounded-full liquid-glass-island gap-1 sm:gap-1.5 shadow-lg'
+              : 'gap-2 sm:gap-2.5'
+          }`}
+        >
           {simulationMode && (
             <>
               {/* Search Input with Ctrl+K - Liquid Glass Pill (Left Side of Pill) */}
@@ -358,7 +364,7 @@ export default function TopBar({
                       } rounded-full text-[11.5px] lg:text-[12px] font-semibold transition-colors duration-200 cursor-pointer whitespace-nowrap ${
                         isActive
                           ? sliderStyle.opacity === 0
-                            ? 'text-white bg-gradient-to-r from-[#6366F1] via-[#3B82F6] to-[#06B6D4] shadow-md'
+                            ? 'text-white bg-[#1769FF] dark:bg-[#3B82F6] shadow-sm'
                             : 'text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/40 dark:hover:bg-white/5'
                       }`}
@@ -378,11 +384,7 @@ export default function TopBar({
                 onClick={onNewCase}
                 title="Create New Case"
                 aria-label="Create New Case"
-                className="flex items-center justify-center w-[36px] h-[36px] rounded-full text-white shadow-lg hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer shrink-0"
-                style={{
-                  background: 'linear-gradient(135deg, #6366F1 0%, #3B82F6 45%, #06B6D4 100%)',
-                  boxShadow: '0 8px 24px rgba(99, 102, 241, 0.4), inset 0 1.5px 1px rgba(255, 255, 255, 0.45)',
-                }}
+                className="flex items-center justify-center w-[36px] h-[36px] rounded-full text-white bg-[#1769FF] hover:bg-[#0E54D6] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] shadow-sm active:scale-95 transition-colors duration-200 cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
               </button>
@@ -408,6 +410,9 @@ export default function TopBar({
 
           {/* Animated Day/Night Cityscape Theme Toggle */}
           <ThemeToggle theme={theme} onToggle={onThemeChange} />
+
+          {/* Subtle Vertical Divider between Theme Toggle and Login/Profile */}
+          <div className="w-[1px] h-4 bg-zinc-300 dark:bg-zinc-700 mx-0.5 shrink-0" />
 
           {/* User Profile / Log In Pill */}
           {isLoggedIn ? (
@@ -467,10 +472,10 @@ export default function TopBar({
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <button
                 onClick={() => (onNavigate ? onNavigate('/login') : setLoginOpen(true))}
-                className="flex items-center gap-1.5 h-[36px] px-2.5 sm:px-3 rounded-full liquid-glass-btn text-slate-800 dark:text-white text-[11.5px] sm:text-[12px] font-semibold hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 transition-all cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 h-[34px] px-1.5 text-zinc-900 dark:text-zinc-100 text-[12px] sm:text-[12.5px] font-semibold hover:text-[#1769FF] dark:hover:text-blue-400 transition-colors cursor-pointer shrink-0"
                 title="Sign in to FraudGuard"
               >
-                <LogIn className="w-3.5 h-3.5 text-blue-500" />
+                <LogIn className="w-3.5 h-3.5 text-[#1769FF] dark:text-blue-400" />
                 <span>Login</span>
               </button>
             </div>
@@ -599,18 +604,13 @@ export default function TopBar({
 
       {/* Log In Interactive Modal */}
       <LoginModal
-        isOpen={loginOpen || activePath === '/login'}
+        isOpen={loginOpen}
+        theme={theme}
         onClose={() => {
           setLoginOpen(false);
-          if (activePath === '/login') {
-            onNavigate?.('/');
-          }
         }}
         onLoginSuccess={(u) => {
           setLoginOpen(false);
-          if (activePath === '/login') {
-            onNavigate?.('/');
-          }
           onLoginSuccess?.(u);
         }}
       />

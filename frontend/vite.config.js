@@ -10,5 +10,15 @@ export default defineConfig({
   ],
   server: {
     allowedHosts: ['.trycloudflare.com'],
+    proxy: {
+      '/api/auth': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+    },
   },
 })

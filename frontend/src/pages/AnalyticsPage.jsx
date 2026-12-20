@@ -86,7 +86,7 @@ const FALLBACK_LABELS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
 const FALLBACK_FLAGGED = [38, 52, 31, 67, 58, 142];
 const FALLBACK_TX_TYPES = [
   { label: 'UPI P2M (QR)', value: 42, color: '#1769FF' },
-  { label: 'UPI P2P Transfer', value: 32, color: '#8067FF' },
+  { label: 'UPI P2P Transfer', value: 32, color: '#52525B' },
   { label: 'Bill Payment', value: 14, color: '#18A96B' },
   { label: 'Collect Request', value: 8, color: '#F5A623' },
   { label: 'Mobile Recharge', value: 4, color: '#F04444' },
@@ -128,7 +128,7 @@ export default function AnalyticsPage() {
 
   const txTypes = useMemo(() => {
     if (summaryData?.types && summaryData.types.length > 0) {
-      const colors = ['#1769FF', '#8067FF', '#18A96B', '#F5A623', '#F04444'];
+      const colors = ['#1769FF', '#52525B', '#18A96B', '#F5A623', '#F04444'];
       const total = summaryData.types.reduce((sum, t) => sum + t.value, 0) || 1;
       return summaryData.types.map((t, idx) => ({
         label: t.label,
@@ -155,7 +155,7 @@ export default function AnalyticsPage() {
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
           style={{ background: 'rgba(128,103,255,0.12)', border: '1px solid rgba(128,103,255,0.25)' }}>
-          <BarChart3 className="w-5 h-5" style={{ color: '#8067FF' }} strokeWidth={2.2} />
+          <BarChart3 className="w-5 h-5" style={{ color: '#52525B' }} strokeWidth={2.2} />
         </div>
         <div>
           <h2 className="text-[24px] font-bold text-[#0B1B3A] dark:text-[#F8FAFC] font-[family-name:var(--font-display)] leading-tight">Analytics</h2>
@@ -168,7 +168,7 @@ export default function AnalyticsPage() {
         {[
           { label: 'Avg. Risk Score', value: avgRiskScore, trend: '↓ 8%', trendPos: true, color: '#1769FF' },
           { label: 'Detection Rate', value: summaryData?.metrics?.detection_rate || '99.2%', trend: '↑ 0.8%', trendPos: true, color: '#18A96B' },
-          { label: 'False Positive Rate', value: summaryData?.metrics?.false_positive_rate || '0.3%', trend: '↓ 0.1%', trendPos: true, color: '#8067FF' },
+          { label: 'False Positive Rate', value: summaryData?.metrics?.false_positive_rate || '0.3%', trend: '↓ 0.1%', trendPos: true, color: '#52525B' },
           { label: 'Avg. Review Time', value: summaryData?.metrics?.avg_review_time || '4.2h', trend: '↓ 12%', trendPos: true, color: '#F5A623' },
         ].map(k => (
           <div key={k.label} className="glass-card flex flex-col gap-1" style={{ padding: '14px 16px' }}>

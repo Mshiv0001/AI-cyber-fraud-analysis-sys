@@ -28,7 +28,7 @@ const ACTIONS = [
   },
   {
     icon: BarChart3,
-    color: '#8067FF',
+    color: '#52525B',
     darkColor: '#A78BFA',
     title: 'View Analytics',
     subtitle: 'ML model & risk trends',

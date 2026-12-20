@@ -532,7 +532,7 @@ export default function NewCaseModal({ isOpen, onClose, onCaseCreated, onToast }
           {/* Origin Account Balances & Quick Actions */}
           <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-bold text-[#8067FF] uppercase tracking-wider">
+              <span className="text-[11.5px] font-bold text-[#1769FF] uppercase tracking-wider">
                 Step 1 Global Ledger Balance Prior
               </span>
               <div className="flex items-center gap-1.5">

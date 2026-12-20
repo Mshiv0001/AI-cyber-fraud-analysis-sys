@@ -14,6 +14,8 @@ import UpiSignalOrchestrator from './components/UpiSignalOrchestrator';
 import LandingShowcase from './components/LandingShowcase';
 import FluidBackground from './components/FluidBackground';
 import NewCaseModal from './components/NewCaseModal';
+import LoginPage from './pages/LoginPage';
+import { authClient, normalizeAuthUser } from './lib/authClient';
 import NotificationsPanel from './components/NotificationsPanel';
 import UploadModal from './components/UploadModal';
 import GuidedTour from './components/GuidedTour';
@@ -172,7 +174,7 @@ function DashboardShell({
     <div className="min-h-screen relative">
       <FluidBackground />
 
-      <div className="app-main relative z-10 min-h-screen px-3 sm:px-6 lg:px-8 py-3 sm:py-5 flex flex-col gap-4 max-w-[1680px] mx-auto w-full">
+      <div className="app-main relative z-10 min-h-screen px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-col gap-3 max-w-[1680px] mx-auto w-full">
         <TopBar
           user={user}
           isLoggedIn={isLoggedIn}
@@ -279,23 +281,37 @@ function DashboardShell({
               <div className="flex flex-col gap-5">
                 {!simulationMode && (
                   <>
-                    <HeroStatementBanner
-                      isSimActive={simulationMode}
-                      onStartSim={() => handleToggleSimulation(!simulationMode)}
-                      onExploreCases={() => {
-                        handleToggleSimulation(true);
-                        navigate('/cases');
-                      }}
-                      onOpenNewCase={openCase}
-                    />
-
+                    <HeroStatementBanner isSimActive={simulationMode} />
                     <UpiSignalOrchestrator />
-
                     <LandingShowcase
                       onLaunchSimulation={(scenarioId) => handleToggleSimulation(true, scenarioId)}
                     />
                   </>
                 )}
+                <LoginPage
+                  initialMode="login"
+                  theme={theme}
+                  onLogin={onLoginSuccess}
+                />
+              </div>
+            } />
+
+            <Route path="/signup" element={
+              <div className="flex flex-col gap-5">
+                {!simulationMode && (
+                  <>
+                    <HeroStatementBanner isSimActive={simulationMode} />
+                    <UpiSignalOrchestrator />
+                    <LandingShowcase
+                      onLaunchSimulation={(scenarioId) => handleToggleSimulation(true, scenarioId)}
+                    />
+                  </>
+                )}
+                <LoginPage
+                  initialMode="signup"
+                  theme={theme}
+                  onLogin={onLoginSuccess}
+                />
               </div>
             } />
 
@@ -440,6 +456,25 @@ export default function App() {
   const [liveCases, setLiveCases] = useState([]);
   const [liveAlerts, setLiveAlerts] = useState([]);
 
+  // Restore Better Auth session (e.g., after Google OAuth redirect)
+  useEffect(() => {
+    let active = true;
+    authClient
+      .getSession()
+      .then((res) => {
+        if (!active || !res?.data?.user) return;
+        const normalized = normalizeAuthUser(res.data.user);
+        setUser(normalized);
+        setIsLoggedIn(true);
+        sessionStorage.setItem('fg_auth', '1');
+        sessionStorage.setItem('fg_user', JSON.stringify(normalized));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // ── Theme effect & synchronized circular View Transition ─────────────────
   const applyThemeToDom = useCallback((nextTheme) => {
     document.documentElement.dataset.theme = nextTheme;
@@ -483,8 +518,8 @@ export default function App() {
           ],
         },
         {
-          duration: 680,
-          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          duration: 1450,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
           pseudoElement: '::view-transition-new(root)',
         }
       );

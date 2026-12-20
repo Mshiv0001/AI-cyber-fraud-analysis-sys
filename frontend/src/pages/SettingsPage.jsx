@@ -159,9 +159,9 @@ export default function SettingsPage({ theme, onThemeChange, onToast, user, onUs
         </Section>
 
         {/* Profile */}
-        <Section title="Analyst Identity" icon={User} iconColor="#8067FF">
+        <Section title="Analyst Identity" icon={User} iconColor="#52525B">
           <div className="flex items-center gap-4 mb-2">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#D9E8FF] to-[#BFD6FF] dark:from-[#1769FF]/30 dark:to-[#8067FF]/30 flex items-center justify-center text-[22px] font-bold text-[#12315D] dark:text-[#F8FAFC] border-2 border-white/80 dark:border-white/20 shadow-sm">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#D9E8FF] to-[#BFD6FF] dark:from-[#1769FF]/30 dark:to-[#52525B]/30 flex items-center justify-center text-[22px] font-bold text-[#12315D] dark:text-[#F8FAFC] border-2 border-white/80 dark:border-white/20 shadow-sm">
               {initials || (name.trim() ? name.trim().slice(0, 2).toUpperCase() : 'MS')}
             </div>
             <div>
@@ -183,7 +183,7 @@ export default function SettingsPage({ theme, onThemeChange, onToast, user, onUs
         </Section>
 
         {/* Appearance */}
-        <Section title="Appearance" icon={Palette} iconColor="#8067FF">
+        <Section title="Appearance" icon={Palette} iconColor="#52525B">
           <Field label="Theme" hint="App-wide color mode">
             <div
               style={{

@@ -4,7 +4,7 @@ import {
   Clock, Users, Smartphone, Network, Terminal,
   Fingerprint, Eye, Landmark, CheckCircle2,
   XCircle, Lock, Shield, Wifi,
-  Send, ArrowDown
+  ArrowDown
 } from 'lucide-react';
 
 // ── 4 Attack & Normal UPI Scenarios ──────────────────────────────────────────
@@ -414,18 +414,6 @@ export default function UpiSignalOrchestrator() {
           
           {/* ════ LEFT COLUMN: Sender & Receiver Money Transfer Bubbles (4 Cols) ════ */}
           <div className="lg:col-span-4 flex flex-col gap-3 justify-center">
-            
-            <div className="flex items-center justify-between px-1 mb-0.5">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-[family-name:var(--font-display)]">
-                <Send className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Payment Transfer Ingress</span>
-              </span>
-              <span className="text-[11px] font-semibold text-emerald-500 dark:text-emerald-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                Live Flow
-              </span>
-            </div>
-
             {/* ── BUBBLE 1: SENDER (PAYER) ── */}
             <div className="p-4 rounded-3xl liquid-glass-island border border-slate-200/80 dark:border-white/10 shadow-lg relative overflow-hidden group hover:border-cyan-500/40 transition-all duration-300">
               <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-cyan-500/10 blur-2xl pointer-events-none" />
@@ -877,17 +865,6 @@ export default function UpiSignalOrchestrator() {
             key={activeIdx}
             className="lg:col-span-4 flex flex-col gap-2.5 justify-center items-center relative"
           >
-            <div className="w-full flex items-center justify-between px-1 mb-0.5 relative z-10">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-[family-name:var(--font-display)]">
-                <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Detection &amp; ML Verdict</span>
-              </span>
-              <span className="text-[11px] font-semibold text-emerald-500 dark:text-emerald-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                Zero False Declines
-              </span>
-            </div>
-
             {/* ── TOP ROW: 3 CIRCULAR DECIDING FACTOR BUBBLES (No arrows) ── */}
             <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2.5 relative z-10">
               
